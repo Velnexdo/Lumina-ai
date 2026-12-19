@@ -2784,25 +2784,36 @@ async function generateEditedImage(promptText, file, str = 0.65, idx = 1, tot = 
   chat.style.display = "block";
   const m = document.createElement("div");
   m.className = "message bot";
-  m.innerHTML = `<div class="msg-text-content"><div style="font-weight:700;">Editing image ${idx}/${tot}...</div><div style="font-size:13px;opacity:.75;margin-bottom:6px;">${escapeHtml(promptText)}</div><div class="lumina-image-loader"><div class="lumina-image-spinner"></div><span>Transforming your photo with AI...</span></div></div>`;
+  m.innerHTML = `<div class="msg-text-content"><div style="font-weight:700;">Editing image ${idx}/${tot}...</div><div style="font-size:13px;opacity:.75;margin-bottom:6px;">${escapeHtml(promptText)}</div><div class="lumina-image-loader"><div class="lumina-image-spinner"></div><span>Editing your photo on Lumina server...</span></div></div>`;
   chat.appendChild(m);
   smoothAutoScroll();
+
   try {
-    if (typeof puter === "undefined" || !puter.ai?.txt2img) {
-      throw new Error("Image editor engine is unavailable.");
-    }
-    const { dataUrl, mimeType } = await fileToCompressedDataUrl(file);
-    const el = await puter.ai.txt2img(promptText, {
-      input_image: dataUrl,
-      input_image_mime_type: mimeType,
-      model: "gemini-3.1-flash-image"
+    const { dataUrl } = await fileToCompressedDataUrl(file, 768, 0.88);
+    const res = await fetch(`${API_URL}/api/edit-image`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt: promptText,
+        image: dataUrl,
+        width: 512,
+        height: 512
+      })
     });
+
+    const data = await res.json();
+    if (!res.ok || !data.success || !data.image) {
+      throw new Error(data.error || `Edit failed (HTTP ${res.status})`);
+    }
+
     const c = m.querySelector(".msg-text-content");
     c.innerHTML = `<div style="font-weight:700;margin-bottom:6px;">Edited Image (${idx}/${tot})</div><div style="font-size:13px;opacity:.75;margin-bottom:6px;">${escapeHtml(promptText)}</div>`;
-    let img = typeof el === "string" ? Object.assign(document.createElement("img"), { src: el }) : el;
-    img.style.cssText = "width:100%;border-radius:14px;display:block;margin-top:8px;";
+    const img = document.createElement("img");
+    img.src = data.image;
     img.alt = "Edited by Lumina AI";
+    img.style.cssText = "width:100%;border-radius:14px;display:block;margin-top:8px;";
     c.appendChild(img);
+
     const saveBtn = document.createElement("button");
     saveBtn.className = "msg-action-btn";
     saveBtn.style.marginTop = "10px";
@@ -2817,7 +2828,13 @@ async function generateEditedImage(promptText, file, str = 0.65, idx = 1, tot = 
       a.remove();
     };
     c.appendChild(saveBtn);
-    currentChat.push({ type: "image-edit", prompt: promptText, sender: "bot", timestamp: new Date().toISOString() });
+
+    currentChat.push({
+      type: "image-edit",
+      prompt: promptText,
+      sender: "bot",
+      timestamp: new Date().toISOString()
+    });
     save();
     smoothAutoScroll();
   } catch (e) {
