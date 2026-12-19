@@ -1325,6 +1325,243 @@ body.light #realtimeOverlay{ background:rgba(244,246,251,.92); }
 button .li-icon{pointer-events:none;}
 ::selection{ background:var(--accent-color); color:#fff; }
 ::-moz-selection{ background:var(--accent-color); color:#fff; }
+
+/* ================= CLEAN MENU & USAGE LIMITS MODAL ================= */
+.usage-meter-card{
+  background:var(--bg-surface);
+  border:1px solid var(--border-subtle);
+  border-radius:16px;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.usage-meter-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:13px;
+  font-weight:700;
+}
+.usage-meter-bar{
+  width:100%;
+  height:10px;
+  border-radius:999px;
+  background:rgba(255,255,255,0.08);
+  overflow:hidden;
+}
+body.light .usage-meter-bar{ background:rgba(15,23,42,0.1); }
+.usage-meter-fill{
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg, var(--accent-color), #38bdf8);
+  transition:width .35s var(--ease-spring);
+}
+.usage-meta{
+  font-size:12px;
+  color:var(--text-secondary);
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.clean-menu-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.clean-menu-row{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:11px 14px;
+  border-radius:12px;
+  background:var(--bg-surface);
+  border:1px solid var(--border-subtle);
+  color:var(--text-primary);
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  box-shadow:none;
+}
+.clean-menu-row:hover{
+  border-color:var(--accent-color);
+  background:var(--accent-soft);
+  color:var(--accent-color);
+  transform:none;
+  box-shadow:none;
+}
+.clean-menu-row .left{ display:flex; align-items:center; gap:10px; }
+.clean-menu-row .shortcut{ font-size:11px; color:var(--text-secondary); font-weight:600; }
+
+
+/* ================= SIDEBAR SETTINGS POPOVER & THEME SUBMENU ================= */
+.profile-settings-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-shrink: 0;
+}
+.profile-settings-row .user-profile-card {
+  margin-top: 0;
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-settings-gear-btn {
+  width: 44px;
+  height: 58px;
+  padding: 0;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: none;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.sidebar-settings-gear-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+  transform: none;
+  box-shadow: none;
+}
+
+.lumina-settings-popover {
+  position: fixed;
+  left: 16px;
+  bottom: 84px;
+  width: 280px;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  background: rgba(14, 18, 28, 0.98);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 8px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  z-index: 2300;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  animation: fadeUp .2s var(--ease-spring);
+}
+body.light .lumina-settings-popover {
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 20px 55px rgba(15, 23, 42, 0.18);
+}
+.lumina-settings-popover.open {
+  display: flex;
+}
+.lsp-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 10px 12px 4px;
+  letter-spacing: 0.2px;
+}
+.lsp-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+}
+.lsp-item:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+  transform: none;
+  box-shadow: none;
+}
+.lsp-item .lsp-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.lsp-item .li-icon {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+.lsp-item:hover .li-icon {
+  color: var(--accent-color);
+}
+.lsp-shortcut {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.lsp-theme-wrap {
+  position: relative;
+}
+.lsp-theme-submenu {
+  position: fixed;
+  left: 302px;
+  bottom: 240px;
+  width: 145px;
+  background: rgba(14, 18, 28, 0.98);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  z-index: 2310;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+body.light .lsp-theme-submenu {
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+}
+.lsp-theme-submenu.open {
+  display: flex;
+}
+.chat-engine-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  border: 1px solid color-mix(in srgb, var(--accent-color) 35%, transparent);
+}
+@media (max-width: 900px) {
+  .lumina-settings-popover {
+    left: 12px;
+    right: 12px;
+    bottom: 70px;
+    width: auto;
+  }
+  .lsp-theme-submenu {
+    left: auto;
+    right: 20px;
+    bottom: 260px;
+  }
+  .sidebar-settings-gear-btn {
+    height: 46px;
+    width: 46px;
+    border-radius: 14px;
+  }
+}
+
 </style>
 </head>
 
@@ -1395,13 +1632,18 @@ button .li-icon{pointer-events:none;}
 
   <div id="status" class="status"></div>
   <div id="counter" class="counter"></div>
-  <div class="user-profile-card" onclick="handleProfileClick()">
-    <div class="user-avatar" id="userAvatar">U</div>
-    <div class="user-details">
-      <span class="user-name-text" id="userNameDisplay">Guest</span>
-      <span class="user-email-text" id="userEmailDisplay">Click to Sign in</span>
-      <span class="user-plan-text" id="userPlanDisplay">Free Plan</span>
+  <div class="profile-settings-row">
+    <div class="user-profile-card" onclick="handleProfileClick()">
+      <div class="user-avatar" id="userAvatar">U</div>
+      <div class="user-details">
+        <span class="user-name-text" id="userNameDisplay">Guest</span>
+        <span class="user-email-text" id="userEmailDisplay">Click to Sign in</span>
+        <span class="user-plan-text" id="userPlanDisplay">Free Plan</span>
+      </div>
     </div>
+    <button type="button" class="sidebar-settings-gear-btn" onclick="toggleSettingsPopover(event)" title="Settings &amp; Menu">
+      <svg class='li-icon'><use href='#icon-gear'></use></svg>
+    </button>
   </div>
 </div>
 
@@ -1429,6 +1671,9 @@ button .li-icon{pointer-events:none;}
     <div class="header-tools">
       <button class="icon-pill-btn" onclick="handleTryNow()" style="border-color:var(--accent-color);color:var(--accent-color);">
         <svg class='li-icon'><use href='#icon-bolt'></use></svg> <span class="lbl">Try it Now</span>
+      </button>
+      <button class="icon-pill-btn" id="usagePillBtn" onclick="openUsageLimitsModal()" title="Daily Message Limit">
+        <svg class='li-icon'><use href='#icon-scroll'></use></svg> <span class="lbl" id="usagePillText">0/500</span>
       </button>
       <button class="icon-pill-btn" id="scrollToggleBtn" onclick="toggleAutoScroll()" title="Toggle Auto Scroll">
         <svg class='li-icon'><use href='#icon-scroll'></use></svg> <span class="lbl">Scroll: ON</span>
@@ -2049,7 +2294,259 @@ button .li-icon{pointer-events:none;}
   </div>
 </div>
 
+
+<!-- USAGE LIMITS MODAL -->
+<div id="usageLimitsModal" class="modal" style="z-index:2200;">
+  <div class="modal-content" style="max-width:440px;">
+    <div class="modal-header">
+      <h2><svg class='li-icon'><use href='#icon-scroll'></use></svg> Usage limits</h2>
+      <span class="close-btn" onclick="closeUsageLimitsModal()">&times;</span>
+    </div>
+    <div class="modal-body">
+      <div class="usage-meter-card">
+        <div class="usage-meter-top">
+          <span>Daily chat messages</span>
+          <span id="usageCountLabel">0 / 500</span>
+        </div>
+        <div class="usage-meter-bar">
+          <div id="usageMeterFill" class="usage-meter-fill" style="width:0%;"></div>
+        </div>
+        <div class="usage-meta">
+          <span id="usageRemainingLabel">500 remaining today</span>
+          <span id="usageResetLabel">Resets in 24h</span>
+        </div>
+      </div>
+
+      <div class="clean-menu-list">
+        <button type="button" class="clean-menu-row" onclick="closeUsageLimitsModal(); showPage('pricing');">
+          <span class="left"><svg class='li-icon'><use href='#icon-diamond'></use></svg> Manage subscription</span>
+          <span class="shortcut">Plans</span>
+        </button>
+        <button type="button" class="clean-menu-row" onclick="closeUsageLimitsModal(); openSettings();">
+          <span class="left"><svg class='li-icon'><use href='#icon-gear'></use></svg> Settings &amp; preferences</span>
+          <span class="shortcut">Ctrl+B</span>
+        </button>
+        <button type="button" class="clean-menu-row" onclick="closeUsageLimitsModal(); showPage('terms');">
+          <span class="left"><svg class='li-icon'><use href='#icon-doc'></use></svg> Terms &amp; privacy</span>
+          <span class="shortcut">Legal</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
+
+/* ====== 500-MESSAGE DAILY LIMIT ====== */
+const DAILY_MESSAGE_LIMIT = 500;
+
+function getUsageDateKey(){
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+}
+
+function getDailyUsage(){
+  const today = getUsageDateKey();
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem("lumina_daily_usage") || "null"); } catch(e){}
+  if(!stored || stored.date !== today){
+    stored = { date: today, count: 0 };
+    localStorage.setItem("lumina_daily_usage", JSON.stringify(stored));
+  }
+  return stored;
+}
+
+function incrementDailyUsage(){
+  const usage = getDailyUsage();
+  usage.count += 1;
+  localStorage.setItem("lumina_daily_usage", JSON.stringify(usage));
+  updateUsageUI();
+  return usage;
+}
+
+function getResetCountdownText(){
+  const now = new Date();
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+  const diffMs = Math.max(0, nextMidnight - now);
+  const hrs = Math.floor(diffMs / 3600000);
+  const mins = Math.floor((diffMs % 3600000) / 60000);
+  return `Resets in ${hrs}h ${mins}m`;
+}
+
+function updateUsageUI(){
+  const usage = getDailyUsage();
+  const count = Math.min(usage.count, DAILY_MESSAGE_LIMIT);
+  const remaining = Math.max(0, DAILY_MESSAGE_LIMIT - usage.count);
+  const pct = Math.min(100, (count / DAILY_MESSAGE_LIMIT) * 100);
+
+  const pill = document.getElementById("usagePillText");
+  if(pill) pill.innerText = `${count}/${DAILY_MESSAGE_LIMIT}`;
+
+  const lbl = document.getElementById("usageCountLabel");
+  if(lbl) lbl.innerText = `${count} / ${DAILY_MESSAGE_LIMIT}`;
+
+  const rem = document.getElementById("usageRemainingLabel");
+  if(rem) rem.innerText = `${remaining} remaining today`;
+
+  const rst = document.getElementById("usageResetLabel");
+  if(rst) rst.innerText = getResetCountdownText();
+
+  const fill = document.getElementById("usageMeterFill");
+  if(fill) fill.style.width = `${pct}%`;
+}
+
+function openUsageLimitsModal(){
+  updateUsageUI();
+  document.getElementById("usageLimitsModal").style.display = "flex";
+}
+
+function closeUsageLimitsModal(){
+  document.getElementById("usageLimitsModal").style.display = "none";
+}
+
+
+/* ====== SETTINGS POPOVER, THEME SUBMENU & RESILIENT CHAT ENGINE ====== */
+let chatEngineMode = localStorage.getItem("lumina_chat_engine") || "auto"; // "auto" | "puter" | "server"
+
+function updateChatEngineUI(){
+  const lbl = document.getElementById("chatEngineLabel");
+  if(lbl){
+    lbl.innerText = chatEngineMode === "auto" ? "Auto" : (chatEngineMode === "puter" ? "Puter AI" : "Server");
+  }
+}
+
+function toggleChatEngineMode(){
+  if(chatEngineMode === "auto") chatEngineMode = "puter";
+  else if(chatEngineMode === "puter") chatEngineMode = "server";
+  else chatEngineMode = "auto";
+  localStorage.setItem("lumina_chat_engine", chatEngineMode);
+  updateChatEngineUI();
+}
+
+function toggleSettingsPopover(e){
+  e.stopPropagation();
+  const pop = document.getElementById("luminaSettingsPopover");
+  const sub = document.getElementById("luminaThemeSubmenu");
+  const badge = document.getElementById("popoverUsageBadge");
+  if(badge){
+    const u = getDailyUsage();
+    badge.innerText = `${Math.min(u.count, DAILY_MESSAGE_LIMIT)}/${DAILY_MESSAGE_LIMIT}`;
+  }
+  updateChatEngineUI();
+  if(!pop) return;
+  const willOpen = !pop.classList.contains("open");
+  pop.classList.toggle("open", willOpen);
+  if(!willOpen && sub) sub.classList.remove("open");
+}
+
+function closeSettingsPopover(){
+  const pop = document.getElementById("luminaSettingsPopover");
+  const sub = document.getElementById("luminaThemeSubmenu");
+  if(pop) pop.classList.remove("open");
+  if(sub) sub.classList.remove("open");
+}
+
+function toggleThemeSubmenu(e){
+  e.stopPropagation();
+  const sub = document.getElementById("luminaThemeSubmenu");
+  if(sub) sub.classList.toggle("open");
+}
+
+function applyThemeMode(mode){
+  let theme = mode;
+  if(mode === "system"){
+    theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  document.body.classList.remove("dark", "light");
+  document.body.classList.add(theme);
+  localStorage.setItem("theme", theme);
+  closeSettingsPopover();
+}
+
+function exportCurrentChat(){
+  if(!currentChat.length){ alert("No messages in this chat to export yet."); return; }
+  const lines = currentChat.map(m => {
+    const who = m.sender === "user" ? "You" : "Lumina AI";
+    return `${who}:\n${m.text || m.prompt || "[media]"}\n`;
+  });
+  const blob = new Blob([lines.join("\n---\n\n")], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lumina-chat-export.txt";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+}
+
+document.addEventListener("click", () => {
+  closeSettingsPopover();
+});
+
+document.addEventListener("keydown", e => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
+    e.preventDefault();
+    const s = document.getElementById("historySearch");
+    if(s){ s.focus(); }
+  }
+});
+
+async function fetchLuminaReply(msg){
+  const persona = localStorage.getItem("lumina_persona") || "helpful";
+  const userName = localStorage.getItem("lumina_user_name") || "";
+  const systemPrompt = `You are LuminaAI Ultra, created by Velnexdo. Persona: ${persona}. User name: ${userName || "Guest"}. Be helpful, clear, and concise.`;
+
+  const callPuterChat = async () => {
+    if(typeof puter === "undefined" || !puter.ai?.chat){
+      throw new Error("Puter AI chat is unavailable.");
+    }
+    const resp = await puter.ai.chat(`${systemPrompt}\n\nUser: ${msg}`);
+    if(typeof resp === "string") return resp;
+    if(resp && typeof resp.text === "string") return resp.text;
+    if(resp?.message?.content){
+      return Array.isArray(resp.message.content)
+        ? resp.message.content.map(p => p?.text || "").join("")
+        : String(resp.message.content);
+    }
+    return String(resp || "");
+  };
+
+  const callServerChat = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const r = await fetch(`${API_URL}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg, persona, userName }),
+        signal: controller.signal
+      });
+      const d = await r.json().catch(() => ({}));
+      if(!r.ok || !d.reply) throw new Error(d.error || `Server HTTP ${r.status}`);
+      return { reply: d.reply, mood: d.mood || "happy", suggestions: d.suggestions };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  if(chatEngineMode === "puter"){
+    const text = await callPuterChat();
+    return { reply: text, mood: "happy" };
+  }
+
+  if(chatEngineMode === "server"){
+    return await callServerChat();
+  }
+
+  // AUTO MODE: Try Render backend first, seamlessly fall back to Puter.js if server fails or returns error
+  try {
+    return await callServerChat();
+  } catch (serverErr) {
+    console.warn("Server chat failed, falling back to Puter AI:", serverErr);
+    const text = await callPuterChat();
+    return { reply: text, mood: "happy" };
+  }
+}
+
 /* ====== PAGE NAVIGATION & TRY IT NOW FLOW ====== */
 let pendingAfterLogin = null;
 let currentStudioUrl = "";
@@ -2264,7 +2761,7 @@ let isRealtimeActive = false, isMicMuted = false, realtimeRecognition = null;
 function initApp(){
   checkAuth(); fetchRenderConfig(); loadTheme(); loadSettings();
   showSuggestions(); updateStatus(); renderHistory(); updateCounter();
-  updateWelcomeScreen(); initVoiceSelectorUI(); configureMarkedRenderer();
+  updateUsageUI(); updateChatEngineUI(); updateWelcomeScreen(); initVoiceSelectorUI(); configureMarkedRenderer();
   registerServiceWorker();
   applyUserFont(localStorage.getItem("lumina_font_preset") || "default");
   document.title = "Ask Lumina — Lumina AI";
@@ -2555,11 +3052,18 @@ function startRealtimeListening(){
 }
 function processRealtimeInput(msg){
   if(!msg.trim()) return;
+  const rtUsage = getDailyUsage();
+  if(rtUsage.count >= DAILY_MESSAGE_LIMIT){
+    updateUsageUI();
+    document.getElementById("realtimeTranscript").innerText = `Daily limit reached (${DAILY_MESSAGE_LIMIT}/${DAILY_MESSAGE_LIMIT}).`;
+    return;
+  }
+  incrementDailyUsage();
   addMessage(msg,"user"); currentChat.push({text:msg,sender:"user"}); updateWelcomeScreen(); save();
   document.getElementById("realtimeTranscript").innerText="Thinking...";
-  fetch(`${API_URL}/chat`,{ method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({message:msg,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""}) })
-  .then(r=>r.json()).then(d=>{
-    currentMood=d.mood||"neutral"; document.getElementById("mood").innerText="Mood: "+currentMood; updateSuggestions(d.suggestions);
+  fetchLuminaReply(msg).then(d=>{
+    currentMood=d.mood||"happy"; document.getElementById("mood").innerText="Mood: "+currentMood;
+    if(d.suggestions) updateSuggestions(d.suggestions);
     let reply=d.reply||"No response received."; addMessage(reply,"bot"); currentChat.push({text:reply,sender:"bot"}); save();
     document.getElementById("realtimeTranscript").innerText=reply; speakRealtime(reply);
   }).catch(()=>{ let e="AI unavailable to reach."; document.getElementById("realtimeTranscript").innerText=e; speakRealtime(e); });
@@ -2678,17 +3182,29 @@ function sendMessage(){
     return;
   }
   let inp=document.getElementById("message"), msg=inp.value.trim(); if(!msg) return;
+  const usage = getDailyUsage();
+  if(usage.count >= DAILY_MESSAGE_LIMIT){
+    updateUsageUI();
+    openUsageLimitsModal();
+    addMessage(`Daily limit reached (${DAILY_MESSAGE_LIMIT}/${DAILY_MESSAGE_LIMIT} messages). Your quota resets at midnight.`, "bot");
+    return;
+  }
+  incrementDailyUsage();
   showPage("chat");
   addMessage(msg,"user"); currentChat.push({text:msg,sender:"user"}); updateWelcomeScreen(); save();
   inp.value=""; handleInputTyping();
   if(isVideoRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateVideoForPrompt(msg); return; }
   if(isImageRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateImage(msg); return; }
   document.getElementById("typing").style.display="block"; startThinkingAnimation(); smoothAutoScroll();
-  fetch(`${API_URL}/chat`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""})})
-  .then(r=>r.json()).then(d=>{
-    currentMood=d.mood||"neutral"; document.getElementById("mood").innerText="Mood: "+currentMood; updateSuggestions(d.suggestions);
-    setTimeout(()=>{ stopThinkingAnimation(); document.getElementById("typing").style.display="none"; handleBotReply(d.reply||"No response received."); },320);
-  }).catch(()=>{ stopThinkingAnimation(); document.getElementById("typing").style.display="none"; handleBotReply("AI unavailable to reach, Please try again."); });
+  fetchLuminaReply(msg).then(d=>{
+    currentMood=d.mood||"happy"; document.getElementById("mood").innerText="Mood: "+currentMood;
+    if(d.suggestions) updateSuggestions(d.suggestions);
+    stopThinkingAnimation(); document.getElementById("typing").style.display="none";
+    handleBotReply(d.reply||"No response received.");
+  }).catch(err=>{
+    stopThinkingAnimation(); document.getElementById("typing").style.display="none";
+    handleBotReply("Could not reach AI right now (" + (err?.message||"network error") + "). Try switching Chat Engine in the Settings menu.");
+  });
 }
 
 function isImageRequest(t){
@@ -2887,5 +3403,69 @@ function startListening(){
 }
 function updateCounter(){ document.getElementById("counter").innerText="Messages: "+currentChat.length; }
 </script>
+
+<!-- SETTINGS POPOVER MENU -->
+<div id="luminaSettingsPopover" class="lumina-settings-popover" onclick="event.stopPropagation()">
+  <div class="lsp-section-label">Account</div>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); openUsageLimitsModal();">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-scroll'></use></svg> Usage limits</span>
+    <span class="lsp-shortcut" id="popoverUsageBadge">0/500</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('pricing');">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-diamond'></use></svg> Manage subscription</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('pricing');">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-sparkle'></use></svg> Upgrade to Lumina Ultra</span>
+  </button>
+
+  <div class="lsp-section-label">Preferences</div>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); openSettings();">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-user'></use></svg> Personalization</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); handleProfileClick();">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-smile'></use></svg> Avatar &amp; Profile</span>
+  </button>
+  <div class="lsp-theme-wrap">
+    <button type="button" class="lsp-item" onclick="toggleThemeSubmenu(event)">
+      <span class="lsp-left"><svg class='li-icon'><use href='#icon-moon'></use></svg> Theme</span>
+      <span class="lsp-shortcut">&rsaquo;</span>
+    </button>
+  </div>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); toggleChatEngineMode();">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-bolt'></use></svg> Chat Engine</span>
+    <span class="chat-engine-badge" id="chatEngineLabel">Auto</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); exportCurrentChat();">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-save'></use></svg> Export chat (.txt)</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); openSettings();">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-gear'></use></svg> Settings</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); alert('Keyboard shortcuts:\nCtrl+B — Toggle Sidebar\nCtrl+K — Search Chat History\nEnter — Send message');">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-code'></use></svg> Keyboard shortcuts</span>
+    <span class="lsp-shortcut">Ctrl+B</span>
+  </button>
+
+  <div class="lsp-section-label">Data and privacy</div>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('contact');">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-mail'></use></svg> Send feedback</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('about');">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-shield'></use></svg> Help &amp; About</span>
+    <span class="lsp-shortcut">&rsaquo;</span>
+  </button>
+  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('terms');">
+    <span class="lsp-left"><svg class='li-icon'><use href='#icon-doc'></use></svg> Terms &amp; privacy</span>
+    <span class="lsp-shortcut">&rsaquo;</span>
+  </button>
+</div>
+
+<!-- THEME SUBMENU -->
+<div id="luminaThemeSubmenu" class="lsp-theme-submenu" onclick="event.stopPropagation()">
+  <button type="button" class="lsp-item" onclick="applyThemeMode('system')">System</button>
+  <button type="button" class="lsp-item" onclick="applyThemeMode('light')">Light</button>
+  <button type="button" class="lsp-item" onclick="applyThemeMode('dark')">Dark</button>
+</div>
+
 </body>
 </html>
