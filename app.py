@@ -52,7 +52,7 @@ JSON2VIDEO_BASE_URL = os.environ.get(
     "JSON2VIDEO_BASE_URL", "https://api.json2video.com/v2"
 ).rstrip("/")
 
-CHAT_MODEL = os.environ.get("CHAT_MODEL", "poolside/laguna-xs-2.1:free").strip()
+CHAT_MODEL = os.environ.get("CHAT_MODEL", "liquid/lfm-3-1.7b:free").strip()
 IMAGE_MODEL = os.environ.get("IMAGE_MODEL", "recraft/recraft-v4-pro").strip()
 FISH_MODEL_ID = os.environ.get(
     "FISH_MODEL_ID", "933563129e564b19a115bedd57b7406a"
@@ -171,7 +171,7 @@ def ask_ai(message, session_id="default"):
             "X-Title": APP_NAME,
         },
         json={
-            "model": liquid/lfm-3-1.7b:free,
+            "model": CHAT_MODEL,
             "messages": messages,
             "temperature": 0.7,
             "top_p": 0.95,
@@ -228,7 +228,6 @@ def generate_image_openrouter(prompt):
 
     payload = response.json()
     message = payload.get("choices", [{}])[0].get("message", {})
-    # OpenRouter image-capable models may return image URLs in message.images.
     images = message.get("images") or []
     if images:
         first = images[0]
@@ -287,8 +286,6 @@ def process_huggingface_img2img(prompt, base64_image, strength=0.65):
             token=HF_TOKEN,
             timeout=120,
         )
-        # This requires an actual image-to-image model supported by the selected
-        # Hugging Face Inference Provider. Not every Hub model is hosted for inference.
         output_image = client.image_to_image(
             prompt=prompt.strip()[:MAX_IMAGE_PROMPT_LENGTH],
             image=image,
@@ -446,7 +443,6 @@ def video_route():
         return jsonify({"success": False, "error": "JSON2Video is not configured."}), 503
 
     data = request.get_json(silent=True) or {}
-    # Pass through a caller-supplied JSON2Video project payload.
     project = data.get("project", data)
     if not isinstance(project, dict):
         return jsonify({"success": False, "error": "Video project must be a JSON object."}), 400
@@ -486,7 +482,6 @@ def share_route():
         return jsonify({"success": False, "error": "Shared content is too long."}), 413
 
     share_id = uuid.uuid4().hex[:12]
-    # This stores only in process memory; use a database for persistent/public share links.
     if not hasattr(app, "shared_items"):
         app.shared_items = {}
     app.shared_items[share_id] = {
@@ -524,7 +519,6 @@ def status_route():
             "huggingface_image_to_image": bool(HF_TOKEN and HF_I2I_MODEL),
             "fish_audio_tts": bool(FISH_AUDIO_API_KEY),
             "json2video": bool(JSON2VIDEO_API_KEY),
-            # Cloudflare intentionally omitted.
         },
     })
 
