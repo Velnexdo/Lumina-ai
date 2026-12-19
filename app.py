@@ -171,7 +171,7 @@ def ask_ai(message, session_id="default"):
             "X-Title": APP_NAME,
         },
         json={
-            "model": CHAT_MODEL,
+            "model": liquid/lfm-3-1.7b:free,
             "messages": messages,
             "temperature": 0.7,
             "top_p": 0.95,
