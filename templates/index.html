@@ -2739,15 +2739,41 @@ async function generateImage(promptText){
 async function generateEditedImage(promptText,file,str=0.65,idx=1,tot=1){
   const chat=document.getElementById("chat"); if(!chat) return; chat.style.display="block";
   const m=document.createElement("div"); m.className="message bot";
-  m.innerHTML=`<div class="msg-text-content"><div style="font-weight:700;">Editing image ${idx}/${tot}...</div><div class="lumina-image-loader"><div class="lumina-image-spinner"></div><span>Processing...</span></div></div>`;
+  m.innerHTML=`<div class="msg-text-content"><div style="font-weight:700;">Editing image ${idx}/${tot}...</div><div style="font-size:13px;opacity:.75;margin-bottom:6px;">${escapeHtml(promptText)}</div><div class="lumina-image-loader"><div class="lumina-image-spinner"></div><span>Transforming your photo with AI...</span></div></div>`;
   chat.appendChild(m); smoothAutoScroll();
   try{
-    const fd=new FormData(); fd.append("image",file,file.name); fd.append("prompt",promptText); fd.append("strength",String(str));
-    const r=await fetch(`${API_URL}/edit-image`,{method:"POST",body:fd}); if(!r.ok) throw new Error(`HTTP ${r.status}`);
-    const u=URL.createObjectURL(await r.blob());
-    m.querySelector(".msg-text-content").innerHTML=`<div style="font-weight:700;margin-bottom:8px;">Edited Image</div><img src="${u}" style="width:100%;border-radius:14px;">`;
+    if(typeof puter==="undefined"||!puter.ai?.txt2img) throw new Error("Image editor engine is unavailable.");
+    const el=await puter.ai.txt2img(promptText, {
+      input_image: file,
+      input_image_mime_type: file.type || "image/png",
+      model: "gemini-3.1-flash-image"
+    });
+    const c=m.querySelector(".msg-text-content");
+    c.innerHTML=`<div style="font-weight:700;margin-bottom:6px;">Edited Image (${idx}/${tot})</div><div style="font-size:13px;opacity:.75;margin-bottom:6px;">${escapeHtml(promptText)}</div>`;
+    let img=typeof el==="string"?Object.assign(document.createElement("img"),{src:el}):el;
+    img.style.cssText="width:100%;border-radius:14px;display:block;margin-top:8px;";
+    img.alt="Edited by Lumina AI";
+    c.appendChild(img);
+    const saveBtn=document.createElement("button");
+    saveBtn.className="msg-action-btn";
+    saveBtn.style.marginTop="10px";
+    saveBtn.innerHTML=iconSvg("save")+" Download Edited Image";
+    saveBtn.onclick=()=>{
+      const a=document.createElement("a");
+      a.href=img.src;
+      a.download="lumina-edited-image.png";
+      a.target="_blank";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+    c.appendChild(saveBtn);
+    currentChat.push({type:"image-edit",prompt:promptText,sender:"bot",timestamp:new Date().toISOString()});
     save(); smoothAutoScroll();
-  }catch(e){ m.querySelector(".msg-text-content").innerHTML=`<div style="font-weight:700;">Edit failed</div><div style="font-size:13px;opacity:.75;">${escapeHtml(e.message)}</div>`; }
+  }catch(e){
+    m.querySelector(".msg-text-content").innerHTML=`<div style="font-weight:700;">Edit failed</div><div style="font-size:13px;opacity:.75;margin-top:6px;">${escapeHtml(e?.message||String(e)||"Please try again.")}</div>`;
+    smoothAutoScroll();
+  }
 }
 
 function smoothAutoScroll(){ if(!isAutoScrollEnabled) return; let c=document.getElementById("chat"); requestAnimationFrame(()=>c.scrollTo({top:c.scrollHeight+500,behavior:"smooth"})); }
