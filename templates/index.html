@@ -2299,7 +2299,22 @@ function registerServiceWorker(){
 
 function configureMarkedRenderer(){
   const renderer = new marked.Renderer();
-  renderer.code = (code,lang) => `<div class="code-container"><button class="code-copy-btn" onclick="copyCodeSnippet(this)">Copy Code</button><pre><code class="language-${lang||"code"}">${code}</code></pre></div>`;
+  renderer.code = function(tokenOrCode, lang){
+    // Support both Marked v13+ ({ text, lang }) and older versions (code, lang)
+    const rawCode = typeof tokenOrCode === "object" && tokenOrCode !== null
+      ? (tokenOrCode.text || "")
+      : String(tokenOrCode || "");
+    const rawLang = typeof tokenOrCode === "object" && tokenOrCode !== null
+      ? (tokenOrCode.lang || "code")
+      : (lang || "code");
+
+    const safeCode = rawCode
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    return `<div class="code-container"><button class="code-copy-btn" onclick="copyCodeSnippet(this)">Copy Code</button><pre><code class="language-${rawLang}">${safeCode}</code></pre></div>`;
+  };
   marked.setOptions({ renderer });
 }
 
