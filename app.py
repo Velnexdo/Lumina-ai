@@ -1,7 +1,6 @@
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 from PIL import Image, UnidentifiedImageError
-from huggingface_hub import InferenceClient
 from datetime import datetime, timezone
 from threading import Lock
 import base64
@@ -42,9 +41,12 @@ logger = logging.getLogger("lumina")
 CHAT_API_KEY = os.environ.get("CHAT_API_KEY", "").strip()
 IMAGE_API_KEY = os.environ.get("IMAGE_API_KEY", "").strip() or CHAT_API_KEY
 
-# Hugging Face I2I only. Cloudflare is intentionally not used.
-HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
-HF_I2I_MODEL = os.environ.get("HF_I2I_MODEL", "").strip()
+# Cloudflare Workers AI for Image-to-Image editing (FLUX.2 [klein] 4B)
+CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+CF_I2I_MODEL = os.environ.get(
+    "CF_I2I_MODEL", "@cf/black-forest-labs/flux-2-klein-4b"
+).strip()
 
 FISH_AUDIO_API_KEY = os.environ.get("FISH_AUDIO_API_KEY", "").strip()
 JSON2VIDEO_API_KEY = os.environ.get("JSON2VIDEO_API_KEY", "").strip()
@@ -66,7 +68,6 @@ MAX_SHARE_TEXT_LENGTH = 30000
 
 session = requests.Session()
 history_lock = Lock()
-# Note: in-memory history is process-local, not persistent across restarts.
 chat_history = {}
 
 # ============================================================
@@ -250,16 +251,14 @@ def generate_image_openrouter(prompt):
 
 
 # ============================================================
-# HUGGING FACE IMAGE-TO-IMAGE
+# CLOUDFLARE WORKERS AI IMAGE-TO-IMAGE (FLUX.2 [klein] 4B)
 # ============================================================
 
-def process_huggingface_img2img(prompt, base64_image, strength=0.65):
-    if not HF_TOKEN:
-        return {"success": False, "error": "HF_TOKEN is not configured on the server."}
-    if not HF_I2I_MODEL:
+def process_cloudflare_img2img(prompt, base64_image, width=512, height=512):
+    if not CLOUDFLARE_ACCOUNT_ID or not CLOUDFLARE_API_TOKEN:
         return {
             "success": False,
-            "error": "HF_I2I_MODEL is not configured. Set it to a model that supports image-to-image inference.",
+            "error": "Cloudflare Workers AI is not configured. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on the server.",
         }
     if not isinstance(prompt, str) or not prompt.strip():
         return {"success": False, "error": "Please enter an editing prompt."}
@@ -278,32 +277,59 @@ def process_huggingface_img2img(prompt, base64_image, strength=0.65):
             original.verify()
         with Image.open(io.BytesIO(image_bytes)) as original:
             image = original.convert("RGB")
-        image.thumbnail((1536, 1536))
+        image.thumbnail((width, height))
 
-        strength = max(0.0, min(float(strength), 1.0))
-        client = InferenceClient(
-            model=HF_I2I_MODEL,
-            token=HF_TOKEN,
-            timeout=120,
-        )
-        output_image = client.image_to_image(
-            prompt=prompt.strip()[:MAX_IMAGE_PROMPT_LENGTH],
-            image=image,
-            strength=strength,
-        )
+        # Re-encode as clean JPEG bytes for multipart upload
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG", quality=90)
+        buf.seek(0)
 
-        output = io.BytesIO()
-        output_image.save(output, format="PNG")
-        output_b64 = base64.b64encode(output.getvalue()).decode("ascii")
-        return {"success": True, "image": f"data:image/png;base64,{output_b64}"}
+        url = f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/run/{CF_I2I_MODEL}"
+        headers = {
+            "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",
+        }
+        # FLUX.2 [klein] 4B requires multipart/form-data (do NOT manually set Content-Type header)
+        files = {
+            "prompt": (None, prompt.strip()[:MAX_IMAGE_PROMPT_LENGTH]),
+            "width": (None, str(width)),
+            "height": (None, str(height)),
+            "input_image_0": ("input.jpg", buf, "image/jpeg"),
+        }
+
+        response = session.post(url, headers=headers, files=files, timeout=120)
+        if not response.ok:
+            logger.error("Cloudflare I2I failed (%s): %s", response.status_code, response.text[:1000])
+            return {
+                "success": False,
+                "error": f"Cloudflare image editing failed (HTTP {response.status_code}). Check your token and daily neuron quota.",
+            }
+
+        # Cloudflare returns JSON {"result": {"image": "<base64>"}} for FLUX.2 klein
+        content_type = response.headers.get("Content-Type", "")
+        if "application/json" in content_type:
+            payload = response.json()
+            b64_out = (
+                payload.get("result", {}).get("image")
+                or payload.get("image")
+            )
+            if not b64_out:
+                return {"success": False, "error": "Cloudflare did not return an image."}
+            if not b64_out.startswith("data:"):
+                b64_out = f"data:image/png;base64,{b64_out}"
+            return {"success": True, "image": b64_out}
+
+        # Fallback if binary image bytes are returned directly
+        output_b64 = base64.b64encode(response.content).decode("ascii")
+        mime = content_type.split(";", 1)[0] or "image/png"
+        return {"success": True, "image": f"data:{mime};base64,{output_b64}"}
 
     except (ValueError, UnidentifiedImageError):
-        return {"success": False, "error": "Invalid image or strength value."}
+        return {"success": False, "error": "Invalid image data."}
     except Exception:
-        logger.exception("Hugging Face image editing failed.")
+        logger.exception("Cloudflare image editing failed.")
         return {
             "success": False,
-            "error": "Hugging Face image editing failed. Check model support, provider availability, token permissions, and server logs.",
+            "error": "Cloudflare image editing failed. Check server logs.",
         }
 
 
@@ -369,7 +395,7 @@ def image_route():
 
 
 # ============================================================
-# ROUTES — IMAGE-TO-IMAGE EDITING (CLOUDFLARE NOT USED)
+# ROUTES — IMAGE-TO-IMAGE EDITING (CLOUDFLARE WORKERS AI)
 # ============================================================
 
 @app.route("/api/edit-image", methods=["POST"])
@@ -378,18 +404,18 @@ def image_editor_route():
     data = request.get_json(silent=True) or {}
     prompt = data.get("prompt", "")
     image_data = data.get("image", "")
-    strength = data.get("strength", 0.65)
+    # Default 512x512 stretches the 10,000 free neurons/day (~300+ edits/day)
+    width = int(data.get("width", 512))
+    height = int(data.get("height", 512))
+    width = max(256, min(width, 1024))
+    height = max(256, min(height, 1024))
 
     if not isinstance(prompt, str):
         return jsonify({"success": False, "error": "Prompt must be text."}), 400
     if not isinstance(image_data, str) or not image_data.strip():
         return jsonify({"success": False, "error": "Please provide an image to edit."}), 400
-    try:
-        strength = float(strength)
-    except (TypeError, ValueError):
-        return jsonify({"success": False, "error": "Strength must be a number from 0 to 1."}), 400
 
-    result = process_huggingface_img2img(prompt, image_data, strength)
+    result = process_cloudflare_img2img(prompt, image_data, width=width, height=height)
     return jsonify(result), (200 if result.get("success") else 502)
 
 
@@ -516,7 +542,7 @@ def status_route():
         "engine_nodes": {
             "openrouter_chat": bool(CHAT_API_KEY),
             "openrouter_image_generation": bool(IMAGE_API_KEY),
-            "huggingface_image_to_image": bool(HF_TOKEN and HF_I2I_MODEL),
+            "cloudflare_image_to_image": bool(CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN),
             "fish_audio_tts": bool(FISH_AUDIO_API_KEY),
             "json2video": bool(JSON2VIDEO_API_KEY),
         },
