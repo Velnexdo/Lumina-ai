@@ -1395,173 +1395,6 @@ body.light .usage-meter-bar{ background:rgba(15,23,42,0.1); }
 .clean-menu-row .left{ display:flex; align-items:center; gap:10px; }
 .clean-menu-row .shortcut{ font-size:11px; color:var(--text-secondary); font-weight:600; }
 
-
-/* ================= SIDEBAR SETTINGS POPOVER & THEME SUBMENU ================= */
-.profile-settings-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  flex-shrink: 0;
-}
-.profile-settings-row .user-profile-card {
-  margin-top: 0;
-  flex: 1;
-  min-width: 0;
-}
-.sidebar-settings-gear-btn {
-  width: 44px;
-  height: 58px;
-  padding: 0;
-  border-radius: 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  box-shadow: none;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-.sidebar-settings-gear-btn:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent-color);
-  color: var(--accent-color);
-  transform: none;
-  box-shadow: none;
-}
-
-.lumina-settings-popover {
-  position: fixed;
-  left: 16px;
-  bottom: 84px;
-  width: 280px;
-  max-height: calc(100dvh - 110px);
-  overflow-y: auto;
-  background: rgba(14, 18, 28, 0.98);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
-  border: 1px solid var(--border-strong);
-  border-radius: 20px;
-  padding: 8px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-  z-index: 2300;
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-  animation: fadeUp .2s var(--ease-spring);
-}
-body.light .lumina-settings-popover {
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 20px 55px rgba(15, 23, 42, 0.18);
-}
-.lumina-settings-popover.open {
-  display: flex;
-}
-.lsp-section-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  padding: 10px 12px 4px;
-  letter-spacing: 0.2px;
-}
-.lsp-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: none;
-}
-.lsp-item:hover {
-  background: var(--bg-surface-hover);
-  color: var(--text-primary);
-  transform: none;
-  box-shadow: none;
-}
-.lsp-item .lsp-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.lsp-item .li-icon {
-  font-size: 16px;
-  color: var(--text-secondary);
-}
-.lsp-item:hover .li-icon {
-  color: var(--accent-color);
-}
-.lsp-shortcut {
-  font-size: 11px;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-.lsp-theme-wrap {
-  position: relative;
-}
-.lsp-theme-submenu {
-  position: fixed;
-  left: 302px;
-  bottom: 240px;
-  width: 145px;
-  background: rgba(14, 18, 28, 0.98);
-  border: 1px solid var(--border-strong);
-  border-radius: 16px;
-  padding: 6px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-  z-index: 2310;
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-}
-body.light .lsp-theme-submenu {
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
-}
-.lsp-theme-submenu.open {
-  display: flex;
-}
-.chat-engine-badge {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-color);
-  border: 1px solid color-mix(in srgb, var(--accent-color) 35%, transparent);
-}
-@media (max-width: 900px) {
-  .lumina-settings-popover {
-    left: 12px;
-    right: 12px;
-    bottom: 70px;
-    width: auto;
-  }
-  .lsp-theme-submenu {
-    left: auto;
-    right: 20px;
-    bottom: 260px;
-  }
-  .sidebar-settings-gear-btn {
-    height: 46px;
-    width: 46px;
-    border-radius: 14px;
-  }
-}
-
 </style>
 </head>
 
@@ -1632,18 +1465,13 @@ body.light .lsp-theme-submenu {
 
   <div id="status" class="status"></div>
   <div id="counter" class="counter"></div>
-  <div class="profile-settings-row">
-    <div class="user-profile-card" onclick="handleProfileClick()">
-      <div class="user-avatar" id="userAvatar">U</div>
-      <div class="user-details">
-        <span class="user-name-text" id="userNameDisplay">Guest</span>
-        <span class="user-email-text" id="userEmailDisplay">Click to Sign in</span>
-        <span class="user-plan-text" id="userPlanDisplay">Free Plan</span>
-      </div>
+  <div class="user-profile-card" onclick="handleProfileClick()">
+    <div class="user-avatar" id="userAvatar">U</div>
+    <div class="user-details">
+      <span class="user-name-text" id="userNameDisplay">Guest</span>
+      <span class="user-email-text" id="userEmailDisplay">Click to Sign in</span>
+      <span class="user-plan-text" id="userPlanDisplay">Free Plan</span>
     </div>
-    <button type="button" class="sidebar-settings-gear-btn" onclick="toggleSettingsPopover(event)" title="Settings &amp; Menu">
-      <svg class='li-icon'><use href='#icon-gear'></use></svg>
-    </button>
   </div>
 </div>
 
@@ -2000,6 +1828,42 @@ body.light .lsp-theme-submenu {
           <li><strong>Email:</strong> <a href="mailto:velnexdo@gmail.com" style="color:var(--accent-color);font-weight:700;">velnexdo@gmail.com</a></li>
           <li><strong>Website:</strong> <a href="https://asklumina.in/" style="color:var(--accent-color);">https://asklumina.in/</a></li>
         </ul>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- LEARNING & INTELLIGENCE DASHBOARD -->
+  <div id="page-learning" class="page-view">
+    <div class="page-inner">
+      <div class="page-hero">
+        <div class="hero-badge"><svg class='li-icon'><use href='#icon-brain'></use></svg> Self-Improving System</div>
+        <h1>Learning &amp; Intelligence</h1>
+        <p>Live persistent memory, verified research, feedback reliability, anti-forgetting backups, and regression evaluations.</p>
+      </div>
+      <div class="page-card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" onclick="refreshLearningDashboard()">Refresh</button>
+          <button type="button" onclick="runLearningEvaluation()">Run Regression Eval</button>
+          <button type="button" onclick="createLearningBackup()">Create Backup</button>
+          <button type="button" class="secondary-btn" onclick="toggleLearningEnabled()">Toggle Learning</button>
+        </div>
+        <span id="learningStateBadge" class="badge free">Loading...</span>
+      </div>
+      <div class="about-grid" id="learningStatsGrid"></div>
+      <div class="page-card">
+        <h2>Knowledge Explorer &amp; Versioning</h2>
+        <div id="learningKnowledgeList" style="font-size:13px;">No entries yet.</div>
+      </div>
+      <div class="contact-grid">
+        <div class="page-card">
+          <h2>Learning Activity Log</h2>
+          <div id="learningActivityList" style="font-size:12px;">No activity yet.</div>
+        </div>
+        <div class="page-card">
+          <h2>Feedback &amp; Research Sources</h2>
+          <div id="learningFeedbackList" style="font-size:12px;">No feedback or sources yet.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -2404,149 +2268,6 @@ function closeUsageLimitsModal(){
   document.getElementById("usageLimitsModal").style.display = "none";
 }
 
-
-/* ====== SETTINGS POPOVER, THEME SUBMENU & RESILIENT CHAT ENGINE ====== */
-let chatEngineMode = localStorage.getItem("lumina_chat_engine") || "auto"; // "auto" | "puter" | "server"
-
-function updateChatEngineUI(){
-  const lbl = document.getElementById("chatEngineLabel");
-  if(lbl){
-    lbl.innerText = chatEngineMode === "auto" ? "Auto" : (chatEngineMode === "puter" ? "Puter AI" : "Server");
-  }
-}
-
-function toggleChatEngineMode(){
-  if(chatEngineMode === "auto") chatEngineMode = "puter";
-  else if(chatEngineMode === "puter") chatEngineMode = "server";
-  else chatEngineMode = "auto";
-  localStorage.setItem("lumina_chat_engine", chatEngineMode);
-  updateChatEngineUI();
-}
-
-function toggleSettingsPopover(e){
-  e.stopPropagation();
-  const pop = document.getElementById("luminaSettingsPopover");
-  const sub = document.getElementById("luminaThemeSubmenu");
-  const badge = document.getElementById("popoverUsageBadge");
-  if(badge){
-    const u = getDailyUsage();
-    badge.innerText = `${Math.min(u.count, DAILY_MESSAGE_LIMIT)}/${DAILY_MESSAGE_LIMIT}`;
-  }
-  updateChatEngineUI();
-  if(!pop) return;
-  const willOpen = !pop.classList.contains("open");
-  pop.classList.toggle("open", willOpen);
-  if(!willOpen && sub) sub.classList.remove("open");
-}
-
-function closeSettingsPopover(){
-  const pop = document.getElementById("luminaSettingsPopover");
-  const sub = document.getElementById("luminaThemeSubmenu");
-  if(pop) pop.classList.remove("open");
-  if(sub) sub.classList.remove("open");
-}
-
-function toggleThemeSubmenu(e){
-  e.stopPropagation();
-  const sub = document.getElementById("luminaThemeSubmenu");
-  if(sub) sub.classList.toggle("open");
-}
-
-function applyThemeMode(mode){
-  let theme = mode;
-  if(mode === "system"){
-    theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  }
-  document.body.classList.remove("dark", "light");
-  document.body.classList.add(theme);
-  localStorage.setItem("theme", theme);
-  closeSettingsPopover();
-}
-
-function exportCurrentChat(){
-  if(!currentChat.length){ alert("No messages in this chat to export yet."); return; }
-  const lines = currentChat.map(m => {
-    const who = m.sender === "user" ? "You" : "Lumina AI";
-    return `${who}:\n${m.text || m.prompt || "[media]"}\n`;
-  });
-  const blob = new Blob([lines.join("\n---\n\n")], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "lumina-chat-export.txt";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
-}
-
-document.addEventListener("click", () => {
-  closeSettingsPopover();
-});
-
-document.addEventListener("keydown", e => {
-  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
-    e.preventDefault();
-    const s = document.getElementById("historySearch");
-    if(s){ s.focus(); }
-  }
-});
-
-async function fetchLuminaReply(msg){
-  const persona = localStorage.getItem("lumina_persona") || "helpful";
-  const userName = localStorage.getItem("lumina_user_name") || "";
-  const systemPrompt = `You are LuminaAI Ultra, created by Velnexdo. Persona: ${persona}. User name: ${userName || "Guest"}. Be helpful, clear, and concise.`;
-
-  const callPuterChat = async () => {
-    if(typeof puter === "undefined" || !puter.ai?.chat){
-      throw new Error("Puter AI chat is unavailable.");
-    }
-    const resp = await puter.ai.chat(`${systemPrompt}\n\nUser: ${msg}`);
-    if(typeof resp === "string") return resp;
-    if(resp && typeof resp.text === "string") return resp.text;
-    if(resp?.message?.content){
-      return Array.isArray(resp.message.content)
-        ? resp.message.content.map(p => p?.text || "").join("")
-        : String(resp.message.content);
-    }
-    return String(resp || "");
-  };
-
-  const callServerChat = async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
-    try {
-      const r = await fetch(`${API_URL}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: msg, persona, userName }),
-        signal: controller.signal
-      });
-      const d = await r.json().catch(() => ({}));
-      if(!r.ok || !d.reply) throw new Error(d.error || `Server HTTP ${r.status}`);
-      return { reply: d.reply, mood: d.mood || "happy", suggestions: d.suggestions };
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-
-  if(chatEngineMode === "puter"){
-    const text = await callPuterChat();
-    return { reply: text, mood: "happy" };
-  }
-
-  if(chatEngineMode === "server"){
-    return await callServerChat();
-  }
-
-  // AUTO MODE: Try Render backend first, seamlessly fall back to Puter.js if server fails or returns error
-  try {
-    return await callServerChat();
-  } catch (serverErr) {
-    console.warn("Server chat failed, falling back to Puter AI:", serverErr);
-    const text = await callPuterChat();
-    return { reply: text, mood: "happy" };
-  }
-}
-
 /* ====== PAGE NAVIGATION & TRY IT NOW FLOW ====== */
 let pendingAfterLogin = null;
 let currentStudioUrl = "";
@@ -2558,7 +2279,7 @@ function showPage(page){
   const typing = document.getElementById("typing");
   const mood = document.getElementById("mood");
 
-  ["about","pricing","contact","terms"].forEach(p=>{
+  ["about","pricing","contact","terms","learning"].forEach(p=>{
     const el = document.getElementById("page-"+p);
     if(el) el.classList.remove("active");
     const nav = document.getElementById("nav-"+p);
@@ -2581,7 +2302,7 @@ function showPage(page){
     typing.style.display = "none";
     mood.style.display = "none";
     const target = document.getElementById("page-"+page);
-    if(target){ target.classList.add("active"); target.scrollTop = 0; }
+    if(target){ target.classList.add("active"); target.scrollTop = 0; if(page==="learning") refreshLearningDashboard(); }
     const nav = document.getElementById("nav-"+page);
     if(nav) nav.classList.add("active");
   }
@@ -2761,7 +2482,7 @@ let isRealtimeActive = false, isMicMuted = false, realtimeRecognition = null;
 function initApp(){
   checkAuth(); fetchRenderConfig(); loadTheme(); loadSettings();
   showSuggestions(); updateStatus(); renderHistory(); updateCounter();
-  updateUsageUI(); updateChatEngineUI(); updateWelcomeScreen(); initVoiceSelectorUI(); configureMarkedRenderer();
+  updateUsageUI(); updateWelcomeScreen(); initVoiceSelectorUI(); configureMarkedRenderer();
   registerServiceWorker();
   applyUserFont(localStorage.getItem("lumina_font_preset") || "default");
   document.title = "Ask Lumina — Lumina AI";
@@ -3061,9 +2782,9 @@ function processRealtimeInput(msg){
   incrementDailyUsage();
   addMessage(msg,"user"); currentChat.push({text:msg,sender:"user"}); updateWelcomeScreen(); save();
   document.getElementById("realtimeTranscript").innerText="Thinking...";
-  fetchLuminaReply(msg).then(d=>{
-    currentMood=d.mood||"happy"; document.getElementById("mood").innerText="Mood: "+currentMood;
-    if(d.suggestions) updateSuggestions(d.suggestions);
+  fetch(`${API_URL}/chat`,{ method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({message:msg,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""}) })
+  .then(r=>r.json()).then(d=>{
+    currentMood=d.mood||"neutral"; document.getElementById("mood").innerText="Mood: "+currentMood; updateSuggestions(d.suggestions);
     let reply=d.reply||"No response received."; addMessage(reply,"bot"); currentChat.push({text:reply,sender:"bot"}); save();
     document.getElementById("realtimeTranscript").innerText=reply; speakRealtime(reply);
   }).catch(()=>{ let e="AI unavailable to reach."; document.getElementById("realtimeTranscript").innerText=e; speakRealtime(e); });
@@ -3196,15 +2917,11 @@ function sendMessage(){
   if(isVideoRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateVideoForPrompt(msg); return; }
   if(isImageRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateImage(msg); return; }
   document.getElementById("typing").style.display="block"; startThinkingAnimation(); smoothAutoScroll();
-  fetchLuminaReply(msg).then(d=>{
-    currentMood=d.mood||"happy"; document.getElementById("mood").innerText="Mood: "+currentMood;
-    if(d.suggestions) updateSuggestions(d.suggestions);
-    stopThinkingAnimation(); document.getElementById("typing").style.display="none";
-    handleBotReply(d.reply||"No response received.");
-  }).catch(err=>{
-    stopThinkingAnimation(); document.getElementById("typing").style.display="none";
-    handleBotReply("Could not reach AI right now (" + (err?.message||"network error") + "). Try switching Chat Engine in the Settings menu.");
-  });
+  fetch(`${API_URL}/chat`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""})})
+  .then(r=>r.json()).then(d=>{
+    currentMood=d.mood||"neutral"; document.getElementById("mood").innerText="Mood: "+currentMood; updateSuggestions(d.suggestions);
+    setTimeout(()=>{ stopThinkingAnimation(); document.getElementById("typing").style.display="none"; handleBotReply(d.reply||"No response received."); },320);
+  }).catch(()=>{ stopThinkingAnimation(); document.getElementById("typing").style.display="none"; handleBotReply("AI unavailable to reach, Please try again."); });
 }
 
 function isImageRequest(t){
@@ -3363,7 +3080,7 @@ function smoothAutoScroll(){ if(!isAutoScrollEnabled) return; let c=document.get
 
 function typeEffect(text){
   let chat=document.getElementById("chat"), div=document.createElement("div"); div.classList.add("message","bot");
-  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button><button class="msg-action-btn" onclick="speakMessageText(this)">${iconSvg("speaker")} Read</button></div><div class="msg-text-content typing-cursor"></div>`;
+  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="sendMessageFeedback(this,1)">+1</button><button class="msg-action-btn" onclick="sendMessageFeedback(this,-1)">-1</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button><button class="msg-action-btn" onclick="speakMessageText(this)">${iconSvg("speaker")} Read</button></div><div class="msg-text-content typing-cursor"></div>`;
   chat.appendChild(div);
   let cs=div.querySelector(".msg-text-content"), i=0, temp="";
   let iv=setInterval(()=>{
@@ -3374,7 +3091,7 @@ function typeEffect(text){
 
 function addMessage(text,sender){
   let chat=document.getElementById("chat"), div=document.createElement("div"); div.classList.add("message",sender);
-  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button><button class="msg-action-btn" onclick="speakMessageText(this)">${iconSvg("speaker")} Read</button></div><div class="msg-text-content">${marked.parse(text)}</div>`;
+  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="sendMessageFeedback(this,1)">+1</button><button class="msg-action-btn" onclick="sendMessageFeedback(this,-1)">-1</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button><button class="msg-action-btn" onclick="speakMessageText(this)">${iconSvg("speaker")} Read</button></div><div class="msg-text-content">${marked.parse(text)}</div>`;
   chat.appendChild(div); setTimeout(smoothAutoScroll,50);
 }
 
@@ -3401,71 +3118,86 @@ function startListening(){
   let r=new webkitSpeechRecognition(); r.start();
   r.onresult=e=>{ document.getElementById("message").value=e.results[0][0].transcript; handleInputTyping(); };
 }
+
+async function refreshLearningDashboard(){
+  try {
+    const r = await fetch(`${API_URL}/api/learning/dashboard`);
+    const d = await r.json();
+    if(!d.success) return;
+    const m = d.metrics || {};
+    const badge = document.getElementById("learningStateBadge");
+    if(badge){ badge.innerText = d.learning_enabled ? "Learning: ON" : "Learning: PAUSED"; badge.className = d.learning_enabled ? "badge plus" : "badge free"; }
+    const stats = [
+      ["Knowledge", m.total_knowledge_entries ?? 0],
+      ["Verified Research", m.verified_research_entries ?? 0],
+      ["Feedback", m.feedback_received ?? 0],
+      ["Lessons", m.lessons_learned ?? 0],
+      ["Experiences", m.experiences_count ?? 0],
+      ["Pending", m.pending_knowledge_validation ?? 0],
+      ["Rejected", m.rejected_learning_entries ?? 0],
+      ["Last Activity", (m.last_learning_activity || "None").slice(0,19)],
+    ];
+    const grid = document.getElementById("learningStatsGrid");
+    if(grid) grid.innerHTML = stats.map(([k,v])=>`<div class="about-stat"><div class="num">${escapeHtml(String(v))}</div><div class="lbl">${escapeHtml(k)}</div></div>`).join("");
+    const kList = document.getElementById("learningKnowledgeList");
+    if(kList){
+      const rows = (d.knowledge_entries || []).slice(0,12);
+      kList.innerHTML = rows.length ? rows.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><strong>[${escapeHtml(x.category)}]</strong> v${x.version} (${escapeHtml(x.status)}) — ${escapeHtml(x.content.slice(0,120))}</div><div style="display:flex;gap:4px;"><button type="button" style="padding:4px 8px;font-size:11px;" onclick="reviewKnowledge('${x.id}','approve')">Approve</button><button type="button" class="secondary-btn" style="padding:4px 8px;font-size:11px;" onclick="rollbackKnowledge('${x.id}')">Rollback</button></div></div>`).join("") : "No knowledge entries yet.";
+    }
+    const aList = document.getElementById("learningActivityList");
+    if(aList){
+      const rows = (d.activity_log || []).slice(0,12);
+      aList.innerHTML = rows.length ? rows.map(x=>`<div style="padding:5px 0;border-bottom:1px solid var(--border-subtle);"><strong>${escapeHtml(x.module)}</strong>: ${escapeHtml(x.details)}</div>`).join("") : "No activity yet.";
+    }
+    const fList = document.getElementById("learningFeedbackList");
+    if(fList){
+      const fb = (d.feedback_history || []).slice(0,6).map(x=>`<div>FB ${x.rating>0?"+1":"-1"} (rel ${x.reliability_score}): ${escapeHtml(x.correction||"")}</div>`);
+      const sr = (d.research_sources || []).slice(0,6).map(x=>`<div>SRC (${x.authority_score}): ${escapeHtml(x.url||x.query)}</div>`);
+      fList.innerHTML = [...fb,...sr].join("") || "No feedback or sources yet.";
+    }
+  } catch(e){}
+}
+async function reviewKnowledge(id, action){ await fetch(`${API_URL}/api/learning/knowledge/${id}/review`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action})}); refreshLearningDashboard(); }
+async function rollbackKnowledge(id){ await fetch(`${API_URL}/api/learning/knowledge/${id}/rollback`,{method:"POST"}); refreshLearningDashboard(); }
+async function createLearningBackup(){ await fetch(`${API_URL}/api/learning/backup`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({label:"ui"})}); refreshLearningDashboard(); }
+async function runLearningEvaluation(){ await fetch(`${API_URL}/api/learning/evaluate`,{method:"POST"}); refreshLearningDashboard(); }
+async function toggleLearningEnabled(){
+  const cur = await (await fetch(`${API_URL}/api/learning/dashboard`)).json();
+  await fetch(`${API_URL}/api/learning/controls`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({learning_enabled:!cur.learning_enabled})});
+  refreshLearningDashboard();
+}
+async function sendMessageFeedback(btn, rating){
+  const msgEl = btn.closest(".message");
+  const text = msgEl?.querySelector(".msg-text-content")?.innerText || "";
+  const correction = rating < 0 ? (prompt("What was incorrect? (optional)") || "") : "";
+  await fetch(`${API_URL}/api/learning/feedback`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:"web",rating,correction,message_ref:text.slice(0,80)})});
+  btn.innerText = rating > 0 ? "✓ Helpful" : "✓ Logged";
+}
+
 function updateCounter(){ document.getElementById("counter").innerText="Messages: "+currentChat.length; }
 </script>
 
-<!-- SETTINGS POPOVER MENU -->
-<div id="luminaSettingsPopover" class="lumina-settings-popover" onclick="event.stopPropagation()">
-  <div class="lsp-section-label">Account</div>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); openUsageLimitsModal();">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-scroll'></use></svg> Usage limits</span>
-    <span class="lsp-shortcut" id="popoverUsageBadge">0/500</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('pricing');">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-diamond'></use></svg> Manage subscription</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('pricing');">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-sparkle'></use></svg> Upgrade to Lumina Ultra</span>
-  </button>
-
-  <div class="lsp-section-label">Preferences</div>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); openSettings();">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-user'></use></svg> Personalization</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); handleProfileClick();">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-smile'></use></svg> Avatar &amp; Profile</span>
-  </button>
-  <div class="lsp-theme-wrap">
-    <button type="button" class="lsp-item" onclick="toggleThemeSubmenu(event)">
-      <span class="lsp-left"><svg class='li-icon'><use href='#icon-moon'></use></svg> Theme</span>
-      <span class="lsp-shortcut">&rsaquo;</span>
-    </button>
-  </div>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); toggleChatEngineMode();">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-bolt'></use></svg> Chat Engine</span>
-    <span class="chat-engine-badge" id="chatEngineLabel">Auto</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); exportCurrentChat();">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-save'></use></svg> Export chat (.txt)</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); openSettings();">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-gear'></use></svg> Settings</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); alert('Keyboard shortcuts:\nCtrl+B — Toggle Sidebar\nCtrl+K — Search Chat History\nEnter — Send message');">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-code'></use></svg> Keyboard shortcuts</span>
-    <span class="lsp-shortcut">Ctrl+B</span>
-  </button>
-
-  <div class="lsp-section-label">Data and privacy</div>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('contact');">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-mail'></use></svg> Send feedback</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('about');">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-shield'></use></svg> Help &amp; About</span>
-    <span class="lsp-shortcut">&rsaquo;</span>
-  </button>
-  <button type="button" class="lsp-item" onclick="closeSettingsPopover(); showPage('terms');">
-    <span class="lsp-left"><svg class='li-icon'><use href='#icon-doc'></use></svg> Terms &amp; privacy</span>
-    <span class="lsp-shortcut">&rsaquo;</span>
-  </button>
-</div>
-
-<!-- THEME SUBMENU -->
-<div id="luminaThemeSubmenu" class="lsp-theme-submenu" onclick="event.stopPropagation()">
-  <button type="button" class="lsp-item" onclick="applyThemeMode('system')">System</button>
-  <button type="button" class="lsp-item" onclick="applyThemeMode('light')">Light</button>
-  <button type="button" class="lsp-item" onclick="applyThemeMode('dark')">Dark</button>
-</div>
+<script>
+// Deterrent: disable right-click context menu & common inspect/source shortcuts
+(function(){
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  document.addEventListener("keydown", function(e){
+    const k = (e.key || "").toLowerCase();
+    // Block F12, Ctrl+U, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, Ctrl+S
+    if (
+      e.key === "F12" ||
+      ((e.ctrlKey || e.metaKey) && k === "u") ||
+      ((e.ctrlKey || e.metaKey) && k === "i") ||
+      ((e.ctrlKey || e.metaKey) && k === "s") ||
+      ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === "i" || k === "j" || k === "c"))
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+  }, true);
+})();
+</script>
 
 </body>
 </html>
