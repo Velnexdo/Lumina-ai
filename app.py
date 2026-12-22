@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, session as flask_session
 from flask_cors import CORS
 from PIL import Image, UnidentifiedImageError
 from datetime import datetime, timezone, timedelta
@@ -19,8 +19,12 @@ import time
 import requests
 import uuid
 
+from bi_routes import bi_bp
+
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(32))
+app.register_blueprint(bi_bp)
 
 APP_NAME = "LuminaAI Ultra"
 DOMAIN = "https://asklumina.in"
@@ -622,12 +626,6 @@ class LuminaLearningSystem:
 
 learning_system = LuminaLearningSystem()
 
-try:
-    from bi_routes import bi_bp
-    app.register_blueprint(bi_bp)
-except Exception:
-    pass
-
 SYSTEM_PROMPT = f"""
 You are {APP_NAME}, a futuristic AI assistant created by Velnexdo.
 Be friendly, accurate, useful, respectful, and natural.
@@ -799,9 +797,6 @@ def lumina_decision_run_route():
 # ============================================================
 # ADMIN MANAGEMENT AUTH (SERVER-SIDE ONLY)
 # ============================================================
-from flask import session as flask_session
-
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(32))
 ADMIN_PANEL_PATH = "/admin/lumina/managements/system"
 ADMIN_PANEL_PASSWORD = os.environ.get("ADMIN_PANEL_PASSWORD", "Lumina@ai.velnexdo_vision")
 
@@ -943,7 +938,8 @@ loadData();
 
 @app.route("/api/learning/dashboard", methods=["GET"])
 def learning_dashboard_route():
-    if not _is_admin_authenticated(): return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not _is_admin_authenticated():
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
     return jsonify({"success": True, **learning_system.dashboard_snapshot()})
 
 
@@ -968,7 +964,8 @@ def learning_research_route():
 
 @app.route("/api/learning/knowledge/<entry_id>/review", methods=["POST"])
 def learning_review_route(entry_id):
-    if not _is_admin_authenticated(): return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not _is_admin_authenticated():
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
     d = request.get_json(silent=True) or {}
     res = learning_system.review_knowledge(entry_id, action=str(d.get("action") or "approve"), reason=str(d.get("reason") or "review"))
     return jsonify(res), (200 if res.get("success") else 404)
@@ -976,21 +973,24 @@ def learning_review_route(entry_id):
 
 @app.route("/api/learning/knowledge/<entry_id>/rollback", methods=["POST"])
 def learning_rollback_route(entry_id):
-    if not _is_admin_authenticated(): return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not _is_admin_authenticated():
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
     res = learning_system.rollback_knowledge(entry_id)
     return jsonify(res), (200 if res.get("success") else 400)
 
 
 @app.route("/api/learning/backup", methods=["POST"])
 def learning_backup_route():
-    if not _is_admin_authenticated(): return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not _is_admin_authenticated():
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
     d = request.get_json(silent=True) or {}
     return jsonify(learning_system.create_backup(str(d.get("label") or "manual")))
 
 
 @app.route("/api/learning/restore", methods=["POST"])
 def learning_restore_route():
-    if not _is_admin_authenticated(): return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not _is_admin_authenticated():
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
     d = request.get_json(silent=True) or {}
     res = learning_system.restore_backup(str(d.get("file") or ""))
     return jsonify(res), (200 if res.get("success") else 400)
@@ -998,7 +998,8 @@ def learning_restore_route():
 
 @app.route("/api/learning/evaluate", methods=["POST"])
 def learning_evaluate_route():
-    if not _is_admin_authenticated(): return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not _is_admin_authenticated():
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
     out = learning_system.run_regression_and_eval(
         lambda q: ask_ai(q, session_id="regression") if CHAT_API_KEY else "Lumina AI created by Velnexdo key value encrypt tls."
     )
@@ -1007,7 +1008,8 @@ def learning_evaluate_route():
 
 @app.route("/api/learning/controls", methods=["POST"])
 def learning_controls_route():
-    if not _is_admin_authenticated(): return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not _is_admin_authenticated():
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
     d = request.get_json(silent=True) or {}
     if "learning_enabled" in d:
         learning_system.learning_enabled = bool(d["learning_enabled"])
@@ -1017,3 +1019,4 @@ def learning_controls_route():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=False)
+```[cite: 9, 10, 11]
