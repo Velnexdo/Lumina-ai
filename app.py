@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 from threading import Lock, RLock, Thread
 import base64
 import hashlib
+import hmac
 import io
 import json
 import logging
@@ -49,6 +50,14 @@ JSON2VIDEO_BASE_URL = os.environ.get("JSON2VIDEO_BASE_URL", "https://api.json2vi
 CHAT_MODEL = os.environ.get("CHAT_MODEL", "liquid/lfm-3-1.7b:free").strip()
 IMAGE_MODEL = os.environ.get("IMAGE_MODEL", "recraft/recraft-v4-pro").strip()
 FISH_MODEL_ID = os.environ.get("FISH_MODEL_ID", "933563129e564b19a115bedd57b7406a").strip()
+
+DECIDE_API_NAME = "Lumina_Decide_API"
+DECIDE_MODEL = os.environ.get("LUMINA_DECIDE_MODEL", "perplexity/pplx-decider-v1.3:free").strip()
+LUMINA_DECIDE_API_KEY = os.environ.get("Lumina_Decide_API", "").strip()
+LUMINA_DECIDE_ENDPOINT = os.environ.get(
+    "LUMINA_DECIDE_ENDPOINT",
+    "https://openrouter.ai/api/v1/chat/completions",
+).strip()
 
 MAX_MESSAGE_LENGTH = 12000
 MAX_IMAGE_PROMPT_LENGTH = 2000
@@ -613,6 +622,12 @@ class LuminaLearningSystem:
 
 learning_system = LuminaLearningSystem()
 
+try:
+    from bi_routes import bi_bp
+    app.register_blueprint(bi_bp)
+except Exception:
+    pass
+
 SYSTEM_PROMPT = f"""
 You are {APP_NAME}, a futuristic AI assistant created by Velnexdo.
 Be friendly, accurate, useful, respectful, and natural.
@@ -713,7 +728,6 @@ def image_editor_route():
 
 
 @app.route("/api/status", methods=["GET"])
-@app.route("/health", methods=["GET"])
 def status_route():
     return jsonify({
         "status": "online",
@@ -722,20 +736,73 @@ def status_route():
             "openrouter_chat": bool(CHAT_API_KEY),
             "cloudflare_image_to_image": bool(CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN),
             "learning_system": learning_system.learning_enabled,
+            "decision_api": bool(LUMINA_DECIDE_API_KEY),
         },
     })
 
+
+@app.route("/api/decision/run", methods=["POST"])
+def lumina_decision_run_route():
+    data = request.get_json(silent=True) or {}
+    question = str(data.get("question") or "").strip()
+    if not question:
+        return jsonify({"success": False, "error": "Decision question is required."}), 400
+    model_name = str(data.get("decision_model") or DECIDE_MODEL).strip()
+    period = str(data.get("period") or "monthly").strip()
+    if not LUMINA_DECIDE_API_KEY:
+        return jsonify({
+            "success": False,
+            "api_name": DECIDE_API_NAME,
+            "decision_model": model_name,
+            "recommendation": f"{DECIDE_API_NAME} is not configured on Render yet. Target model: {model_name}.",
+        }), 400
+    try:
+        resp = session.post(
+            LUMINA_DECIDE_ENDPOINT,
+            headers={
+                "Authorization": f"Bearer {LUMINA_DECIDE_API_KEY}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": DOMAIN,
+                "X-Title": APP_NAME,
+            },
+            json={
+                "model": model_name,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are the Lumina Decision Model advisor. Give concise, evidence-based "
+                            "options, risks, and recommendations requiring human approval for consequential actions."
+                        ),
+                    },
+                    {"role": "user", "content": f"Period: {period}\nQuestion: {question}"},
+                ],
+                "temperature": 0.4,
+            },
+            timeout=90,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+        choices = payload.get("choices") or []
+        content = ((choices[0].get("message") or {}).get("content")) if choices else "No decision returned."
+        return jsonify({
+            "success": True,
+            "api_name": DECIDE_API_NAME,
+            "decision_model": model_name,
+            "recommendation": content,
+        })
+    except Exception as exc:
+        logger.exception("Lumina_Decide_API call failed.")
+        return jsonify({"success": False, "error": f"{DECIDE_API_NAME} failed: {exc}"}), 502
 
 
 # ============================================================
 # ADMIN MANAGEMENT AUTH (SERVER-SIDE ONLY)
 # ============================================================
-import hmac
 from flask import session as flask_session
 
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(32))
 ADMIN_PANEL_PATH = "/admin/lumina/managements/system"
-# Read from Render env var ADMIN_PANEL_PASSWORD, fallback to configured password
 ADMIN_PANEL_PASSWORD = os.environ.get("ADMIN_PANEL_PASSWORD", "Lumina@ai.velnexdo_vision")
 
 
