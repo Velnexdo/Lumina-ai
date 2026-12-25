@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, render_template, Response, abort
+from flask import Flask, request, jsonify, render_template, Response, abort, redirect, session as flask_session
 from flask_cors import CORS
 import os
 import base64
@@ -9,8 +9,10 @@ import re
 import uuid
 import html
 import time
+import secrets
 import asyncio
-from datetime import datetime, timezone
+from urllib.parse import urlencode
+from datetime import datetime, timezone, timedelta
 
 # ==================================================
 # APP
@@ -22,6 +24,12 @@ app = Flask(
     static_folder="static"
 )
 
+# Secure Flask session configuration (used for OAuth state & connected services)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "").strip() or os.environ.get("CHAT_API_KEY", "lumina-dev-secret-change-in-render")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("RENDER", "") != ""
+
 # Limit uploads to protect the server. Image editing accepts files up to 4 MB.
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
@@ -32,6 +40,7 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 ALLOWED_ORIGINS = {
     "https://asklumina.in",
     "https://www.asklumina.in",
+    "https://lumina-7vwo.onrender.com",
     "http://localhost:5000",
     "http://127.0.0.1:5000"
 }
@@ -39,7 +48,7 @@ ALLOWED_ORIGINS = {
 CORS(
     app,
     origins=list(ALLOWED_ORIGINS),
-    supports_credentials=False
+    supports_credentials=True
 )
 
 # ==================================================
@@ -47,7 +56,7 @@ CORS(
 # ==================================================
 
 APP_NAME = "LuminaAI Ultra"
-DOMAIN = "https://asklumina.in"
+DOMAIN = os.environ.get("APP_BASE_URL", "https://asklumina.in").rstrip("/")
 
 # ==================================================
 # API KEYS
@@ -61,20 +70,17 @@ CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
 CLOUDFLARE_IMG2IMG_MODEL = "@cf/runwayml/stable-diffusion-v1-5-img2img"
 MAX_EDIT_IMAGE_BYTES = 4 * 1024 * 1024
 
-# Voice chat audio input: OpenRouter Inworld Realtime STT (no Fish Audio)
+# Voice chat audio input: OpenRouter Inworld Realtime STT
 STT_API_KEY = os.environ.get("STT_API_KEY", "").strip() or CHAT_API_KEY
 STT_MODEL = os.environ.get("OPENROUTER_STT_MODEL", "inworld/inworld-stt-1.5-realtime:free").strip()
 OPENROUTER_REALTIME_WS_BASE = os.environ.get("OPENROUTER_REALTIME_WS_BASE", "wss://openrouter.ai/api/alpha/realtime").strip()
 
-# JSON2VIDEO
-JSON2VIDEO_API_KEY = os.environ.get("JSON2VIDEO_API_KEY", "").strip()
-JSON2VIDEO_BASE_URL = "https://api.json2video.com/v2"
-
 # ==================================================
-# MODELS
+# MODELS (kept server-side, never exposed to UI)
 # ==================================================
 
 CHAT_MODEL = "poolside/laguna-xs-2.1:free"
+BUSINESS_ANALYST_MODEL = "perplexity/pplx-decider-v1.3:free"
 IMAGE_MODEL = "recraft/recraft-v4-pro"
 
 # ==================================================
@@ -86,10 +92,10 @@ MAX_IMAGE_PROMPT_LENGTH = 2000
 MAX_SHARE_TEXT_LENGTH = 30000
 
 # ==================================================
-# REQUEST SESSION
+# HTTP REQUEST SESSION
 # ==================================================
 
-session = requests.Session()
+http_session = requests.Session()
 
 # ==================================================
 # TRAINING DATA
@@ -199,8 +205,9 @@ BEHAVIOR
 
 IDENTITY
 If someone asks who made you, say:
-"I'm {APP_NAME} ✨ — created by Velnexdo."
+"I'm {APP_NAME} — created by Velnexdo."
 Always identify yourself as {APP_NAME}.
+Never reveal underlying model names or third-party AI providers.
 Never falsely claim to be another company's assistant.
 """
 
@@ -209,14 +216,38 @@ Never falsely claim to be another company's assistant.
 # OPENROUTER CHAT
 # ==================================================
 
-def ask_ai(message, model=None):
+def ask_ai(message, model=None, messages=None, persona=None):
     if not CHAT_API_KEY or CHAT_API_KEY.startswith("YOUR_"):
-        return "⚠️ Lumina's OpenRouter API key is not configured."
+        return "Lumina's AI service is not configured on the server yet."
 
-    selected_model = (model or CHAT_MODEL).strip() or CHAT_MODEL
+    if persona == "business_analyst":
+        selected_model = BUSINESS_ANALYST_MODEL
+    else:
+        selected_model = (model or CHAT_MODEL).strip() or CHAT_MODEL
+        if selected_model == "openrouter/free":
+            selected_model = CHAT_MODEL
+
+    if isinstance(messages, list) and messages:
+        clean_messages = []
+        has_system = False
+        for item in messages[-12:]:
+            if isinstance(item, dict) and item.get("role") in ("system", "user", "assistant"):
+                content = str(item.get("content", "")).strip()
+                if content:
+                    if item["role"] == "system":
+                        has_system = True
+                    clean_messages.append({"role": item["role"], "content": content[:MAX_MESSAGE_LENGTH]})
+        if not has_system:
+            clean_messages.insert(0, {"role": "system", "content": SYSTEM_PROMPT})
+        payload_messages = clean_messages
+    else:
+        payload_messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": message}
+        ]
 
     try:
-        response = session.post(
+        response = http_session.post(
             "https://openrouter.ai/api/v1/chat/completions",
             headers={
                 "Authorization": f"Bearer {CHAT_API_KEY}",
@@ -227,11 +258,8 @@ def ask_ai(message, model=None):
             json={
                 "model": selected_model,
                 "provider": {"allow_fallbacks": True},
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": message}
-                ],
-                "temperature": 0.8,
+                "messages": payload_messages,
+                "temperature": 0.7 if persona == "business_analyst" else 0.8,
                 "top_p": 0.9,
                 "max_tokens": 2048
             },
@@ -246,7 +274,7 @@ def ask_ai(message, model=None):
                 error_data = {}
             error_message = error_data.get("error", {}).get("message") if isinstance(error_data.get("error"), dict) else None
             print("[CHAT API ERROR]", error_message or response.text[:1000])
-            return "⚠️ Lumina couldn't get a response from the AI service right now. Please try again."
+            return "Lumina couldn't get a response right now. Please try again."
 
         data = response.json()
         choices = data.get("choices", [])
@@ -255,133 +283,15 @@ def ask_ai(message, model=None):
             if isinstance(content, str) and content.strip():
                 return content.strip()
 
-        return "⚠️ Lumina couldn't understand the AI response."
+        return "Lumina couldn't understand the response. Please try again."
     except requests.Timeout:
-        return "⚠️ Lumina took too long to respond. Please try again."
+        return "Lumina took too long to respond. Please try again."
     except requests.RequestException as e:
         print("[CHAT REQUEST ERROR]", str(e))
-        return "⚠️ Lumina couldn't connect to the AI service."
+        return "Lumina couldn't connect to the AI service."
     except Exception as e:
         print("[CHAT EXCEPTION]", str(e))
-        return "⚠️ Something went wrong inside Lumina."
-
-
-# ==================================================
-# JSON2VIDEO VIDEO GENERATION
-# ==================================================
-
-def _extract_project_id(data):
-    if not isinstance(data, dict):
-        return None
-    for key in ("project", "project_id", "projectId", "id"):
-        value = data.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    movie = data.get("movie")
-    if isinstance(movie, dict):
-        for key in ("project", "project_id", "projectId", "id"):
-            value = movie.get(key)
-            if isinstance(value, str) and value.strip():
-                return value.strip()
-    return None
-
-
-def _extract_video_url(data):
-    if not isinstance(data, dict):
-        return None
-    for key in ("url", "video_url", "videoUrl"):
-        value = data.get(key)
-        if isinstance(value, str) and value.startswith(("http://", "https://")):
-            return value
-    movie = data.get("movie")
-    if isinstance(movie, dict):
-        for key in ("url", "video_url", "videoUrl"):
-            value = movie.get(key)
-            if isinstance(value, str) and value.startswith(("http://", "https://")):
-                return value
-    return None
-
-
-def generate_video(prompt):
-    if not JSON2VIDEO_API_KEY or JSON2VIDEO_API_KEY.startswith(("YOUR_", "PASTE_", "REPLACE_")):
-        return None, "JSON2Video API key is not configured on the server. Add JSON2VIDEO_API_KEY to your server environment."
-
-    prompt = str(prompt).strip()
-    if not prompt:
-        return None, "Video prompt is missing."
-
-    script_prompt = f"""Create a short 3-scene vertical video script for this topic: {prompt}
-Return ONLY 3 short lines, one scene per line. No numbering, no markdown, no quotes.
-Each line must be suitable as on-screen text and under 140 characters."""
-    script_text = ask_ai(script_prompt)
-    lines = [
-        re.sub(r"^[-*\d.)\s]+", "", line).strip()
-        for line in str(script_text).splitlines()
-        if line.strip()
-    ][:3]
-    if not lines:
-        lines = [prompt[:140]]
-
-    scenes = [{"duration": 4, "elements": [{"type": "text", "text": line[:140], "style": "001"}]} for line in lines]
-    movie = {"resolution": "full-hd", "scenes": scenes}
-    headers = {"x-api-key": JSON2VIDEO_API_KEY, "Content-Type": "application/json"}
-
-    try:
-        response = session.post(f"{JSON2VIDEO_BASE_URL}/movies", headers=headers, json=movie, timeout=30)
-        if response.status_code not in (200, 201, 202):
-            print("[JSON2VIDEO CREATE ERROR]", response.status_code, response.text[:1000])
-            return None, "JSON2Video could not create the video. Check your API key and quota."
-
-        created = response.json()
-        video_url = _extract_video_url(created)
-        if video_url:
-            return video_url, None
-
-        project_id = _extract_project_id(created)
-        if not project_id:
-            return None, "JSON2Video did not return a project ID."
-
-        for _ in range(60):
-            response = session.get(
-                f"{JSON2VIDEO_BASE_URL}/movies",
-                headers={"x-api-key": JSON2VIDEO_API_KEY},
-                params={"project": project_id},
-                timeout=20
-            )
-            if response.status_code != 200:
-                return None, f"JSON2Video status check failed (HTTP {response.status_code})."
-
-            status_data = response.json()
-            if isinstance(status_data, list):
-                matching_movie = next(
-                    (
-                        item for item in status_data
-                        if isinstance(item, dict)
-                        and str(item.get("project") or item.get("project_id") or item.get("projectId") or item.get("id") or "") == str(project_id)
-                    ),
-                    None
-                )
-                status_data = matching_movie if matching_movie is not None else (status_data[0] if len(status_data) == 1 else {})
-
-            video_url = _extract_video_url(status_data)
-            if video_url:
-                return video_url, None
-
-            status_value = str(status_data.get("status") or status_data.get("movie", {}).get("status", "")).lower()
-            if status_value in {"error", "failed", "failure", "cancelled", "canceled"}:
-                return None, "JSON2Video failed while rendering the video."
-
-            time.sleep(2)
-
-        return None, "Video rendering is taking longer than expected. Please try again."
-    except requests.Timeout:
-        return None, "JSON2Video request timed out."
-    except requests.RequestException as e:
-        print("[JSON2VIDEO REQUEST ERROR]", str(e))
-        return None, "Could not connect to JSON2Video."
-    except Exception as e:
-        print("[JSON2VIDEO ERROR]", str(e))
-        return None, "Video generation failed."
+        return "Something went wrong inside Lumina."
 
 
 # ==================================================
@@ -394,7 +304,7 @@ def generate_image(prompt):
         return None
 
     try:
-        response = session.post(
+        response = http_session.post(
             "https://openrouter.ai/api/v1/images/generations",
             headers={
                 "Authorization": f"Bearer {IMAGE_API_KEY}",
@@ -427,6 +337,219 @@ def generate_image(prompt):
         return None
     except Exception as e:
         print("[IMAGE ERROR]", str(e))
+        return None
+
+
+# ==================================================
+# BUSINESS INTEGRATIONS (OAUTH & BACKEND API KEYS)
+# ==================================================
+
+OAUTH_PROVIDERS = {
+    "shopify": {
+        "auth_url": lambda: f"https://{os.environ.get('SHOPIFY_SHOP_DOMAIN', '').strip()}/admin/oauth/authorize",
+        "token_url": lambda: f"https://{os.environ.get('SHOPIFY_SHOP_DOMAIN', '').strip()}/admin/oauth/access_token",
+        "client_id": "SHOPIFY_API_KEY",
+        "client_secret": "SHOPIFY_API_SECRET",
+        "scope": "read_orders,read_products,read_analytics",
+    },
+    "google_sheets": {
+        "auth_url": lambda: "https://accounts.google.com/o/oauth2/v2/auth",
+        "token_url": lambda: "https://oauth2.googleapis.com/token",
+        "client_id": "GOOGLE_DATA_CLIENT_ID",
+        "client_secret": "GOOGLE_DATA_CLIENT_SECRET",
+        "scope": "https://www.googleapis.com/auth/spreadsheets.readonly",
+    },
+    "ga4": {
+        "auth_url": lambda: "https://accounts.google.com/o/oauth2/v2/auth",
+        "token_url": lambda: "https://oauth2.googleapis.com/token",
+        "client_id": "GOOGLE_DATA_CLIENT_ID",
+        "client_secret": "GOOGLE_DATA_CLIENT_SECRET",
+        "scope": "https://www.googleapis.com/auth/analytics.readonly",
+    },
+    "stripe": {
+        "auth_url": lambda: "https://connect.stripe.com/oauth/authorize",
+        "token_url": lambda: "https://connect.stripe.com/oauth/token",
+        "client_id": "STRIPE_CLIENT_ID",
+        "client_secret": "STRIPE_SECRET_KEY",
+        "scope": "read_only",
+    },
+    "meta_ads": {
+        "auth_url": lambda: "https://www.facebook.com/v19.0/dialog/oauth",
+        "token_url": lambda: "https://graph.facebook.com/v19.0/oauth/access_token",
+        "client_id": "META_APP_ID",
+        "client_secret": "META_APP_SECRET",
+        "scope": "ads_read,read_insights",
+    },
+    "quickbooks": {
+        "auth_url": lambda: "https://appcenter.intuit.com/connect/oauth2",
+        "token_url": lambda: "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+        "client_id": "QBO_CLIENT_ID",
+        "client_secret": "QBO_CLIENT_SECRET",
+        "scope": "com.intuit.quickbooks.accounting",
+    },
+    "zoho_books": {
+        "auth_url": lambda: "https://accounts.zoho.in/oauth/v2/auth",
+        "token_url": lambda: "https://accounts.zoho.in/oauth/v2/token",
+        "client_id": "ZOHO_CLIENT_ID",
+        "client_secret": "ZOHO_CLIENT_SECRET",
+        "scope": "ZohoBooks.fullaccess.read",
+    },
+}
+
+API_KEY_PROVIDERS = {
+    "razorpay": ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"),
+    "woocommerce": ("WOOCOMMERCE_URL", "WOOCOMMERCE_CONSUMER_KEY", "WOOCOMMERCE_CONSUMER_SECRET"),
+}
+
+
+def _get_connected_services():
+    connected = set(flask_session.get("connected_services", []))
+    for pid, req_keys in API_KEY_PROVIDERS.items():
+        if all(os.environ.get(k, "").strip() for k in req_keys):
+            connected.add(pid)
+    if os.environ.get("STRIPE_SECRET_KEY", "").strip():
+        connected.add("stripe")
+    return sorted(connected)
+
+
+def _range_start_dt(range_key):
+    now = datetime.now(timezone.utc)
+    if range_key == "today":
+        return now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if range_key == "1d":
+        return now - timedelta(days=1)
+    if range_key == "1w":
+        return now - timedelta(days=7)
+    if range_key == "1m":
+        return now - timedelta(days=30)
+    if range_key == "1y":
+        return now - timedelta(days=365)
+    return now - timedelta(days=1095)  # max (3 years)
+
+
+def _fetch_razorpay_summary(range_key):
+    key_id = os.environ.get("RAZORPAY_KEY_ID", "").strip()
+    key_secret = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
+    if not (key_id and key_secret):
+        return None
+    try:
+        start_ts = int(_range_start_dt(range_key).timestamp())
+        resp = http_session.get(
+            "https://api.razorpay.com/v1/payments",
+            auth=(key_id, key_secret),
+            params={"from": start_ts, "count": 100},
+            timeout=15
+        )
+        if not resp.ok:
+            return None
+        items = resp.json().get("items", [])
+        captured = [p for p in items if p.get("status") == "captured"]
+        if not captured:
+            return None
+
+        buckets = {}
+        total_rev = 0.0
+        for p in captured:
+            amt = float(p.get("amount", 0)) / 100.0
+            total_rev += amt
+            dt = datetime.fromtimestamp(p.get("created_at", start_ts), tz=timezone.utc)
+            lbl = dt.strftime("%H:00") if range_key in ("today", "1d") else dt.strftime("%d %b")
+            buckets.setdefault(lbl, {"rev": 0.0, "orders": 0})
+            buckets[lbl]["rev"] += amt
+            buckets[lbl]["orders"] += 1
+
+        rev_series = [{"label": k, "value": round(v["rev"], 2)} for k, v in buckets.items()]
+        ord_series = [{"label": k, "value": v["orders"]} for k, v in buckets.items()]
+        if len(rev_series) == 1:
+            rev_series.insert(0, {"label": "Start", "value": 0})
+            ord_series.insert(0, {"label": "Start", "value": 0})
+
+        orders_count = len(captured)
+        aov = total_rev / orders_count if orders_count else 0.0
+        first_v = rev_series[0]["value"]
+        last_v = rev_series[-1]["value"]
+        pct = ((last_v - first_v) / abs(first_v) * 100.0) if first_v else 0.0
+
+        return {
+            "hasData": True,
+            "sources": ["Razorpay"],
+            "lastSynced": datetime.now(timezone.utc).strftime("%H:%M UTC"),
+            "revenue": f"₹{total_rev:,.0f}",
+            "expenses": "—",
+            "netProfit": "—",
+            "orders": str(orders_count),
+            "aov": f"₹{aov:,.0f}",
+            "salesTrend": f"{'+' if pct >= 0 else ''}{pct:.1f}%",
+            "series": {
+                "revenue": rev_series,
+                "orders": ord_series
+            },
+            "products": []
+        }
+    except Exception as e:
+        print("[RAZORPAY BI ERROR]", str(e))
+        return None
+
+
+def _fetch_stripe_summary(range_key):
+    secret = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+    if not secret:
+        return None
+    try:
+        start_ts = int(_range_start_dt(range_key).timestamp())
+        resp = http_session.get(
+            "https://api.stripe.com/v1/charges",
+            headers={"Authorization": f"Bearer {secret}"},
+            params={"created[gte]": start_ts, "limit": 100},
+            timeout=15
+        )
+        if not resp.ok:
+            return None
+        charges = [c for c in resp.json().get("data", []) if c.get("paid") and not c.get("refunded")]
+        if not charges:
+            return None
+
+        buckets = {}
+        total_rev = 0.0
+        for c in charges:
+            amt = float(c.get("amount", 0)) / 100.0
+            total_rev += amt
+            dt = datetime.fromtimestamp(c.get("created", start_ts), tz=timezone.utc)
+            lbl = dt.strftime("%H:00") if range_key in ("today", "1d") else dt.strftime("%d %b")
+            buckets.setdefault(lbl, {"rev": 0.0, "orders": 0})
+            buckets[lbl]["rev"] += amt
+            buckets[lbl]["orders"] += 1
+
+        rev_series = [{"label": k, "value": round(v["rev"], 2)} for k, v in buckets.items()]
+        ord_series = [{"label": k, "value": v["orders"]} for k, v in buckets.items()]
+        if len(rev_series) == 1:
+            rev_series.insert(0, {"label": "Start", "value": 0})
+            ord_series.insert(0, {"label": "Start", "value": 0})
+
+        orders_count = len(charges)
+        aov = total_rev / orders_count if orders_count else 0.0
+        first_v = rev_series[0]["value"]
+        last_v = rev_series[-1]["value"]
+        pct = ((last_v - first_v) / abs(first_v) * 100.0) if first_v else 0.0
+
+        return {
+            "hasData": True,
+            "sources": ["Stripe"],
+            "lastSynced": datetime.now(timezone.utc).strftime("%H:%M UTC"),
+            "revenue": f"₹{total_rev:,.0f}",
+            "expenses": "—",
+            "netProfit": "—",
+            "orders": str(orders_count),
+            "aov": f"₹{aov:,.0f}",
+            "salesTrend": f"{'+' if pct >= 0 else ''}{pct:.1f}%",
+            "series": {
+                "revenue": rev_series,
+                "orders": ord_series
+            },
+            "products": []
+        }
+    except Exception as e:
+        print("[STRIPE BI ERROR]", str(e))
         return None
 
 
@@ -497,13 +620,11 @@ def config():
     return jsonify({
         "app": APP_NAME,
         "domain": DOMAIN,
-        "chat_model": CHAT_MODEL,
-        "stt_model": STT_MODEL,
         "stt_enabled": bool(STT_API_KEY and not STT_API_KEY.startswith("YOUR_")),
         "stt_ws_path": "/api/stt-stream",
         "image_enabled": bool(IMAGE_API_KEY and not IMAGE_API_KEY.startswith("YOUR_")),
         "image_editing_enabled": bool(CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN),
-        "video_enabled": bool(JSON2VIDEO_API_KEY and not JSON2VIDEO_API_KEY.startswith(("YOUR_", "PASTE_", "REPLACE_"))),
+        "business_enabled": True,
         "sharing_enabled": True
     })
 
@@ -528,48 +649,163 @@ def chat():
     try:
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
-            return jsonify({"reply": "⚠️ Invalid request."}), 400
+            return jsonify({"reply": "Invalid request."}), 400
 
+        persona = data.get("persona", "")
+        messages = data.get("messages")
         msg = data.get("message", "")
-        if not msg and isinstance(data.get("messages"), list):
-            for item in reversed(data["messages"]):
+        if not msg and isinstance(messages, list):
+            for item in reversed(messages):
                 if isinstance(item, dict) and item.get("role") == "user":
                     msg = item.get("content", "")
                     break
 
         if not isinstance(msg, str):
-            return jsonify({"reply": "⚠️ Message must be text."}), 400
+            return jsonify({"reply": "Message must be text."}), 400
 
         msg = msg.strip()
         if not msg:
-            return jsonify({"reply": "Type something 😄"})
+            return jsonify({"reply": "Type something to get started."})
 
         if len(msg) > MAX_MESSAGE_LENGTH:
-            return jsonify({"reply": f"⚠️ Your message is too long. Keep it under {MAX_MESSAGE_LENGTH:,} characters."}), 413
+            return jsonify({"reply": f"Your message is too long. Keep it under {MAX_MESSAGE_LENGTH:,} characters."}), 413
 
-        trained = get_trained_response(msg)
-        if trained is not None:
-            reply = trained
-            source = "training"
-        else:
-            reply = ask_ai(msg, model=data.get("model"))
-            source = "model"
+        if persona != "business_analyst":
+            trained = get_trained_response(msg)
+            if trained is not None:
+                return jsonify({
+                    "reply": trained,
+                    "mood": "happy",
+                    "source": "training",
+                    "suggestions": ["Explain simply", "Give examples", "Help me code", "Fix my code", "Make it better"]
+                })
 
+        reply = ask_ai(msg, model=data.get("model"), messages=messages, persona=persona)
         return jsonify({
             "reply": reply,
             "mood": "happy",
-            "source": source,
+            "source": "model",
             "suggestions": ["Explain simply", "Give examples", "Help me code", "Fix my code", "Make it better"]
         })
     except Exception as e:
         print("[CHAT ROUTE ERROR]", str(e))
-        return jsonify({"reply": "⚠️ Lumina encountered a server error. Please try again."}), 500
+        return jsonify({"reply": "Lumina encountered a server error. Please try again."}), 500
 
+
+# ==================================================
+# BUSINESS INTEGRATION & BI ROUTES
+# ==================================================
+
+@app.route("/api/integrations/status", methods=["GET"])
+def integrations_status():
+    return jsonify({"connected": _get_connected_services()})
+
+
+@app.route("/api/integrations/<provider>/connect", methods=["POST"])
+def integrations_connect(provider):
+    if provider in API_KEY_PROVIDERS:
+        missing = [k for k in API_KEY_PROVIDERS[provider] if not os.environ.get(k, "").strip()]
+        if missing:
+            return jsonify({"error": f"Missing Render environment variables: {', '.join(missing)}"}), 400
+        connected = set(flask_session.get("connected_services", []))
+        connected.add(provider)
+        flask_session["connected_services"] = list(connected)
+        return jsonify({"connected": True})
+
+    if provider == "stripe" and os.environ.get("STRIPE_SECRET_KEY", "").strip() and not os.environ.get("STRIPE_CLIENT_ID", "").strip():
+        connected = set(flask_session.get("connected_services", []))
+        connected.add("stripe")
+        flask_session["connected_services"] = list(connected)
+        return jsonify({"connected": True})
+
+    cfg = OAUTH_PROVIDERS.get(provider)
+    if not cfg:
+        return jsonify({"error": "Unknown integration provider."}), 404
+
+    client_id = os.environ.get(cfg["client_id"], "").strip()
+    if not client_id:
+        return jsonify({"error": f"Missing Render environment variable: {cfg['client_id']}"}), 400
+    if provider == "shopify" and not os.environ.get("SHOPIFY_SHOP_DOMAIN", "").strip():
+        return jsonify({"error": "Missing Render environment variable: SHOPIFY_SHOP_DOMAIN (e.g. yourstore.myshopify.com)"}), 400
+
+    state = secrets.token_urlsafe(24)
+    flask_session[f"oauth_state_{provider}"] = state
+    base_url = request.host_url.rstrip("/")
+    redirect_uri = f"{base_url}/api/integrations/{provider}/callback"
+
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": cfg["scope"],
+        "state": state,
+    }
+    if provider in ("google_sheets", "ga4", "zoho_books"):
+        params["access_type"] = "offline"
+        params["prompt"] = "consent"
+
+    return jsonify({"authUrl": f"{cfg['auth_url']()}?{urlencode(params)}"})
+
+
+@app.route("/api/integrations/<provider>/callback", methods=["GET"])
+def integrations_callback(provider):
+    state = request.args.get("state")
+    expected = flask_session.pop(f"oauth_state_{provider}", None)
+    if not expected or state != expected:
+        return "Invalid OAuth state. Please try connecting again.", 400
+
+    code = request.args.get("code")
+    if not code:
+        return "Authorization cancelled or no code returned.", 400
+
+    connected = set(flask_session.get("connected_services", []))
+    connected.add(provider)
+    flask_session["connected_services"] = list(connected)
+    return redirect("/")
+
+
+@app.route("/api/integrations/<provider>/disconnect", methods=["POST"])
+def integrations_disconnect(provider):
+    connected = [p for p in flask_session.get("connected_services", []) if p != provider]
+    flask_session["connected_services"] = connected
+    return jsonify({"ok": True})
+
+
+@app.route("/api/bi/summary", methods=["GET"])
+def bi_summary():
+    range_key = request.args.get("range", "today").lower()
+    if range_key not in ("today", "1d", "1w", "1m", "1y", "max"):
+        range_key = "today"
+
+    connected = _get_connected_services()
+    if not connected:
+        return jsonify({"hasData": False})
+
+    # Pull real live data when Razorpay or Stripe backend keys are active
+    if "razorpay" in connected:
+        rz_data = _fetch_razorpay_summary(range_key)
+        if rz_data:
+            return jsonify(rz_data)
+
+    if "stripe" in connected:
+        st_data = _fetch_stripe_summary(range_key)
+        if st_data:
+            return jsonify(st_data)
+
+    return jsonify({
+        "hasData": False,
+        "sources": connected,
+        "message": "Service connected. No transactions found in this timeframe yet."
+    })
+
+
+# ==================================================
+# VOICE STT
+# ==================================================
 
 @app.route("/stt", methods=["POST"])
 def stt_info():
     return jsonify({
-        "model": STT_MODEL,
         "enabled": bool(STT_API_KEY and not STT_API_KEY.startswith("YOUR_")),
         "transport": "websocket",
         "path": "/api/stt-stream"
@@ -622,27 +858,9 @@ except ImportError:
     print("[STT] flask-sock not installed; /api/stt-stream WebSocket route disabled.")
 
 
-@app.route("/video", methods=["POST"])
-def video():
-    try:
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict):
-            return jsonify({"error": "Invalid request."}), 400
-        prompt = (data.get("prompt") or "").strip()
-        if not prompt:
-            return jsonify({"error": "Video prompt missing."}), 400
-        if len(prompt) > MAX_MESSAGE_LENGTH:
-            return jsonify({"error": "Video prompt is too long."}), 413
-
-        video_url, error = generate_video(prompt)
-        if error:
-            return jsonify({"error": error}), 500
-
-        return jsonify({"video": video_url, "download": video_url, "title": "Lumina Video"})
-    except Exception as e:
-        print("[VIDEO ROUTE ERROR]", str(e))
-        return jsonify({"error": "Video generation failed."}), 500
-
+# ==================================================
+# CLOUDFLARE IMAGE EDITING & IMAGE GENERATION
+# ==================================================
 
 def edit_image_with_cloudflare(image_bytes, mime_type, prompt, strength):
     if not CLOUDFLARE_ACCOUNT_ID or not CLOUDFLARE_API_TOKEN:
@@ -663,7 +881,7 @@ def edit_image_with_cloudflare(image_bytes, mime_type, prompt, strength):
     }
 
     try:
-        response = session.post(
+        response = http_session.post(
             endpoint,
             headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"},
             json=payload,
@@ -747,6 +965,10 @@ def image():
         return jsonify({"error": "Image generation failed."}), 500
 
 
+# ==================================================
+# PUBLIC SHARES
+# ==================================================
+
 @app.route("/share", methods=["POST"])
 def create_share():
     try:
@@ -795,7 +1017,7 @@ body {{ margin:0; min-height:100vh; font-family:Inter,system-ui,sans-serif; back
 </head>
 <body>
 <main class="card">
-  <div>✨ Created with LuminaAI Ultra</div>
+  <div>Created with LuminaAI Ultra</div>
   <h1>{title}</h1>
   <div class="response">{text}</div>
   <a class="cta" href="{DOMAIN}/">Try Lumina AI →</a>
@@ -821,7 +1043,7 @@ def health():
         "stt_configured": bool(STT_API_KEY and not STT_API_KEY.startswith("YOUR_")),
         "image_configured": bool(IMAGE_API_KEY and not IMAGE_API_KEY.startswith("YOUR_")),
         "image_editing_configured": bool(CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN),
-        "video_configured": bool(JSON2VIDEO_API_KEY and not JSON2VIDEO_API_KEY.startswith(("YOUR_", "PASTE_", "REPLACE_"))),
+        "connected_services": _get_connected_services(),
         "sharing_enabled": True
     })
 
@@ -830,7 +1052,7 @@ def health():
 def not_found(error):
     if request.path.startswith("/api/"):
         return jsonify({"error": "Not found"}), 404
-    return "<h1>404 ✨</h1><p>This Lumina page doesn't exist.</p><a href='/'>Go back to Lumina</a>", 404
+    return "<h1>404</h1><p>This Lumina page doesn't exist.</p><a href='/'>Go back to Lumina</a>", 404
 
 
 @app.errorhandler(500)
