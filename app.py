@@ -8,6 +8,8 @@ import random
 import re
 import uuid
 import html
+import time
+import asyncio
 from datetime import datetime, timezone
 
 # ==================================================
@@ -59,7 +61,7 @@ CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
 CLOUDFLARE_IMG2IMG_MODEL = "@cf/runwayml/stable-diffusion-v1-5-img2img"
 MAX_EDIT_IMAGE_BYTES = 4 * 1024 * 1024
 
-# Primary STT model on Render: OpenRouter Inworld Realtime STT (replaces Fish Audio)
+# Voice chat audio input: OpenRouter Inworld Realtime STT (no Fish Audio)
 STT_API_KEY = os.environ.get("STT_API_KEY", "").strip() or CHAT_API_KEY
 STT_MODEL = os.environ.get("OPENROUTER_STT_MODEL", "inworld/inworld-stt-1.5-realtime:free").strip()
 OPENROUTER_REALTIME_WS_BASE = os.environ.get("OPENROUTER_REALTIME_WS_BASE", "wss://openrouter.ai/api/alpha/realtime").strip()
@@ -81,7 +83,6 @@ IMAGE_MODEL = "recraft/recraft-v4-pro"
 
 MAX_MESSAGE_LENGTH = 12000
 MAX_IMAGE_PROMPT_LENGTH = 2000
-MAX_TTS_LENGTH = 5000
 MAX_SHARE_TEXT_LENGTH = 30000
 
 # ==================================================
@@ -370,7 +371,6 @@ Each line must be suitable as on-screen text and under 140 characters."""
             if status_value in {"error", "failed", "failure", "cancelled", "canceled"}:
                 return None, "JSON2Video failed while rendering the video."
 
-            import time
             time.sleep(2)
 
         return None, "Video rendering is taking longer than expected. Please try again."
@@ -567,8 +567,7 @@ def chat():
 
 
 @app.route("/stt", methods=["POST"])
-def stt_health_or_info():
-    """Informational endpoint for clients checking Inworld Realtime STT configuration."""
+def stt_info():
     return jsonify({
         "model": STT_MODEL,
         "enabled": bool(STT_API_KEY and not STT_API_KEY.startswith("YOUR_")),
@@ -577,10 +576,9 @@ def stt_health_or_info():
     })
 
 
-# Optional WebSocket bridge if flask-sock is installed in the Render environment.
+# WebSocket audio-in relay for voice chat (requires flask-sock + websockets on Render)
 try:
     from flask_sock import Sock
-    import asyncio
 
     sock = Sock(app)
 
