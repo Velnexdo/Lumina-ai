@@ -2395,7 +2395,7 @@ async function generateBrowserMusic(prompt, lyrics, durationSeconds) {
       throw new Error("DiffusionPipeline.from_pretrained not found. Exports: " + Object.keys(diffusers).join(", "));
     }
 
-    const modelId = "ACE-Step/Ace-Step1.5";
+    const modelId = "ACE-Music/acestep-v15-xl-turbo-diffusers";
     if (typeof DiffusionPipeline.checkAvailability === "function") {
       const support = await DiffusionPipeline.checkAvailability(modelId);
       if (support && support.ok === false) {
