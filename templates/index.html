@@ -2389,21 +2389,31 @@ async function generateBrowserMusic(prompt, lyrics, durationSeconds) {
     statusEl.innerText = "Loading Diffusers.js engine...";
     barEl.style.width = "15%";
 
-    const diffusers = await import("https://cdn.jsdelivr.net/npm/@huggingface/diffusers@preview/+esm");
+    const diffusers = await import("https://cdn.jsdelivr.net/npm/@huggingface/diffusers@0.0.1-preview.2/+esm");
+    const DiffusionPipeline = diffusers.DiffusionPipeline;
+    if (!DiffusionPipeline || typeof DiffusionPipeline.from_pretrained !== "function") {
+      throw new Error("DiffusionPipeline.from_pretrained not found. Exports: " + Object.keys(diffusers).join(", "));
+    }
+
+    const modelId = "ACE-Step/Ace-Step1.5";
+    if (typeof DiffusionPipeline.checkAvailability === "function") {
+      const support = await DiffusionPipeline.checkAvailability(modelId);
+      if (support && support.ok === false) {
+        throw new Error(support.reason || "Device/checkpoint not supported for browser music.");
+      }
+    }
 
     if (!luminaMusicPipeline) {
-      statusEl.innerText = "Downloading ACE-Step 1.5 weights (first time only, cached in browser)...";
-      luminaMusicPipeline = await diffusers.ACEStepPipeline.fromPretrained(
-        "ACE-Step/Ace-Step1.5",
-        {
-          device: "webgpu",
-          progressCallback: (p) => {
-            if (p && typeof p.progress === "number") {
-              barEl.style.width = `${Math.min(85, 15 + p.progress * 0.7)}%`;
-            }
-          },
-        }
-      );
+      statusEl.innerText = "Downloading model weights (first time only, cached in browser)...";
+      luminaMusicPipeline = await DiffusionPipeline.from_pretrained(modelId, {
+        progress_callback: (p) => {
+          const pct = typeof p?.progress === "number" ? p.progress : null;
+          if (pct !== null) {
+            const norm = pct <= 1 ? pct * 100 : pct;
+            barEl.style.width = `${Math.min(85, 15 + norm * 0.7)}%`;
+          }
+        },
+      });
     }
 
     statusEl.innerText = `Composing ${durationSeconds}s track locally...`;
@@ -2415,7 +2425,14 @@ async function generateBrowserMusic(prompt, lyrics, durationSeconds) {
       duration: durationSeconds,
     });
 
-    const wavBlob = result instanceof Blob ? result : new Blob([result.audio || result], { type: "audio/wav" });
+    const audioObj = Array.isArray(result?.audios) ? result.audios[0] : result;
+    const wavBlob =
+      audioObj && typeof audioObj.toBlob === "function"
+        ? await audioObj.toBlob()
+        : audioObj instanceof Blob
+          ? audioObj
+          : new Blob([audioObj?.audio || audioObj], { type: "audio/wav" });
+
     const audioUrl = URL.createObjectURL(wavBlob);
 
     barEl.style.width = "100%";
