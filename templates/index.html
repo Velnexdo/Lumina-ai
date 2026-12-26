@@ -947,6 +947,137 @@ body.light #realtimeOverlay{ background:rgba(244,246,251,.92); }
 button .li-icon{pointer-events:none;}
 ::selection{ background:var(--accent-color); color:#fff; }
 ::-moz-selection{ background:var(--accent-color); color:#fff; }
+
+/* ================= TOOLS POPUP MENU (+ BUTTON) ================= */
+.lumina-tools-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lumina-plus-btn {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-size: 20px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s var(--ease-spring), background 0.2s ease, border-color 0.2s ease;
+}
+
+.lumina-plus-btn:hover,
+.lumina-plus-btn.open {
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+.lumina-plus-btn.open {
+  transform: rotate(45deg);
+}
+
+.lumina-tools-menu {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  min-width: 210px;
+  padding: 8px;
+  border-radius: 16px;
+  background: rgba(13, 17, 26, 0.96);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 60;
+  animation: fadeUp 0.18s var(--ease-spring);
+}
+
+body.light .lumina-tools-menu {
+  background: rgba(255, 255, 255, 0.98);
+}
+
+.lumina-tools-menu.open {
+  display: flex;
+}
+
+.lumina-tool-item {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.lumina-tool-item:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-subtle);
+  transform: translateX(2px);
+  box-shadow: none;
+}
+
+.lumina-tool-badge {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  letter-spacing: 0.3px;
+}
+
+/* ================= MUSIC CARD ================= */
+.lumina-music-card {
+  max-width: 840px;
+  margin: 14px auto;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid color-mix(in srgb, var(--accent-color) 40%, var(--border-subtle));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  animation: messagePop 0.35s var(--ease-spring) forwards;
+}
+
+.lumina-music-card audio {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.lumina-music-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.lumina-music-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent-color), #38bdf8);
+  transition: width 0.25s ease;
+}
+
 </style>
 </head>
 
@@ -1087,10 +1218,42 @@ button .li-icon{pointer-events:none;}
     <div class="input-area">
       <button onclick="startListening()" title="Voice Input"><svg class='li-icon'><use href='#icon-mic'></use></svg></button>
       <button onclick="openRealtimeChat()" title="Real-time Voice Chat" style="background:linear-gradient(135deg,#7c3aed,#06b6d4);"><svg class='li-icon'><use href='#icon-mic'></use></svg></button>
-      <button class="lumina-new-image-btn" onclick="openImageAttachmentPicker()" title="New: Create Image"><svg class='li-icon'><use href='#icon-image'></use></svg></button>
-      <button class="lumina-new-video-btn" onclick="openVideoPromptComposer()" title="Create Video"><span aria-hidden="true">▶</span></button>
-      <button onclick="openTemplateModal()" title="Prompt Templates"><svg class='li-icon'><use href='#icon-doc'></use></svg></button>
-      <button onclick="openPlansModal()" title="Upgrade Plan"><svg class='li-icon'><use href='#icon-diamond'></use></svg></button>
+      <div class="lumina-tools-anchor" id="luminaToolsAnchor">
+        <button
+          type="button"
+          class="lumina-plus-btn"
+          id="luminaPlusBtn"
+          onclick="toggleToolsMenu(event)"
+          title="More tools"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >+</button>
+
+        <div class="lumina-tools-menu" id="luminaToolsMenu" role="menu">
+          <button type="button" class="lumina-tool-item" role="menuitem" onclick="toolsAction('music')">
+            <span><svg class="li-icon"><use href="#icon-music"></use></svg></span>
+            <span>Music</span>
+            <span class="lumina-tool-badge">FREE</span>
+          </button>
+
+          <button type="button" class="lumina-tool-item" role="menuitem" onclick="toolsAction('video')">
+            <span>▶</span>
+            <span>Video</span>
+          </button>
+
+          <button type="button" class="lumina-tool-item" role="menuitem" onclick="toolsAction('image')">
+            <span><svg class="li-icon"><use href="#icon-image"></use></svg></span>
+            <span>Image</span>
+          </button>
+
+          <button type="button" class="lumina-tool-item" role="menuitem" onclick="toolsAction('attach')">
+            <span><svg class="li-icon"><use href="#icon-doc"></use></svg></span>
+            <span>Attachment</span>
+          </button>
+        </div>
+      </div>
+
+      <input type="file" id="luminaFileAttachment" hidden onchange="handleGeneralAttachment(event)">
 
       <div class="input-container-wrapper">
         <input id="message" placeholder="Ask anything..." oninput="handleInputTyping()">
@@ -1271,7 +1434,14 @@ button .li-icon{pointer-events:none;}
           <option value="nvidia/nemotron-3.5-super-vl:free">nvidia/nemotron-3.5-super-vl:free</option>
         </select>
       </div>
-      <div class="setting-group">
+            <div class="setting-group">
+        <label for="luminaModelSelect">Model</label>
+        <select id="luminaModelSelect" onchange="saveLuminaModelSelection()">
+          <option value="lumina_decision" selected>Lumina Decision</option>
+          <option value="lumina_v8">Lumina V8.0</option>
+        </select>
+      </div>
+<div class="setting-group">
         <label for="userFontSelect">Font Style</label>
         <select id="userFontSelect" onchange="applyUserFont(this.value)">
           <option value="default">System Modern (Inter / Sans-Serif)</option>
@@ -1683,24 +1853,27 @@ function openRealtimeChat(){
   startRealtimeListening();
 }
 function closeRealtimeChat(){
-  isRealtimeActive=false; if(realtimeRecognition){ try{ realtimeRecognition.stop(); }catch(e){} }
+  isRealtimeActive=false; stopInworldRealtimeSTT();
   window.speechSynthesis.cancel(); document.getElementById("realtimeOverlay").style.display="none";
 }
 function toggleRealtimeMic(){
   isMicMuted=!isMicMuted;
   let btn=document.getElementById("micToggleBtn"), orb=document.getElementById("realtimeOrb"), tr=document.getElementById("realtimeTranscript");
-  if(isMicMuted){ btn.className="realtime-btn btn-mic-toggle muted"; btn.innerHTML=iconSvg("mute"); orb.className="realtime-orb"; tr.innerText="Mic Muted"; if(realtimeRecognition){ try{ realtimeRecognition.stop(); }catch(e){} } }
+  if(isMicMuted){ btn.className="realtime-btn btn-mic-toggle muted"; btn.innerHTML=iconSvg("mute"); orb.className="realtime-orb"; tr.innerText="Mic Muted"; stopInworldRealtimeSTT(); }
   else { btn.className="realtime-btn btn-mic-toggle"; btn.innerHTML=iconSvg("mic"); orb.className="realtime-orb listening"; tr.innerText="Listening... Speak now"; startRealtimeListening(); }
 }
 function startRealtimeListening(){
   if(!isRealtimeActive||isMicMuted) return;
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ document.getElementById("realtimeTranscript").innerText="Speech recognition not supported."; return; }
-  realtimeRecognition=new SR(); realtimeRecognition.continuous=false; realtimeRecognition.interimResults=true;
-  realtimeRecognition.onresult=e=>{ let t=""; for(let i=e.resultIndex;i<e.results.length;i++) t+=e.results[i][0].transcript; document.getElementById("realtimeTranscript").innerText=`You: "${t}"`; if(e.results[0].isFinal) processRealtimeInput(t); };
-  realtimeRecognition.onerror=()=>{ if(isRealtimeActive&&!isMicMuted) setTimeout(()=>{ try{ realtimeRecognition.start(); }catch(e){} },1000); };
-  realtimeRecognition.onend=()=>{ if(isRealtimeActive&&!isMicMuted){ try{ realtimeRecognition.start(); }catch(e){} } };
-  try{ realtimeRecognition.start(); }catch(e){}
+  const tr = document.getElementById("realtimeTranscript");
+  startInworldRealtimeSTT(
+    (text, isFinal) => {
+      if(tr) tr.innerText = `You: "${text}"`;
+      if(isFinal) processRealtimeInput(text);
+    },
+    (errMsg) => {
+      if(tr) tr.innerText = `Realtime STT fallback/error: ${errMsg}`;
+    }
+  );
 }
 function processRealtimeInput(msg){
   if(!msg.trim()) return;
@@ -1708,7 +1881,7 @@ function processRealtimeInput(msg){
   document.getElementById("realtimeTranscript").innerText="Thinking...";
   fetch(`${API_URL}/chat`,{ method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({message:msg,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""}) })
   .then(r=>r.json()).then(d=>{
-    currentMood=d.mood||"neutral"; document.getElementById("mood").innerText="Mood: "+currentMood; updateSuggestions(d.suggestions);
+    currentMood=d.mood||"neutral"; document.getElementById("mood").innerText=(d.model_label?("Model: "+d.model_label+" | "):"")+"Mood: "+currentMood; updateSuggestions(d.suggestions);
     let reply=d.reply||"No response received."; addMessage(reply,"bot"); currentChat.push({text:reply,sender:"bot"}); save();
     document.getElementById("realtimeTranscript").innerText=reply; speakRealtime(reply);
   }).catch(()=>{ let e="AI unavailable to reach."; document.getElementById("realtimeTranscript").innerText=e; speakRealtime(e); });
@@ -1897,7 +2070,7 @@ function sendMessage(){
   document.getElementById("typing").style.display="block"; startThinkingAnimation(); smoothAutoScroll();
   const orModel = localStorage.getItem("lumina_openrouter_model") || "openrouter/free";
   const historyMsgs = currentChat.filter(m=>m.text).slice(-12).map(m=>({role:m.sender==="user"?"user":"assistant",content:m.text}));
-  fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:orModel,messages:historyMsgs,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""})})
+  fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:(localStorage.getItem("lumina_model_key")||"lumina_decision"),messages:historyMsgs,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""})})
   .then(r=>r.json().then(d=>({ok:r.ok,d})))
   .then(({ok,d})=>{
     if(!ok || d.error) throw new Error(d.error || "OpenRouter backend error");
@@ -1993,16 +2166,82 @@ function speakMessageText(b){ speak(b.closest(".message").querySelector(".msg-te
 
 async function speak(text){
   try{
-    if(!text||!String(text).trim()) return;
-    if(window.luminaFishAudio){ try{ window.luminaFishAudio.pause(); }catch(e){} window.luminaFishAudio=null; }
-    let clean=String(text).replace(/```[\s\S]*?```/g,"").replace(/<[^>]*>/gm,"").trim().substring(0,5000);
+    if(!text||!String(text).trim()||!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const clean=String(text).replace(/```[\s\S]*?```/g,"").replace(/<[^>]*>/gm,"").trim().substring(0,2000);
     if(!clean) return;
-    const r=await fetch(`${API_URL}/tts`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:clean})});
-    if(!r.ok) return; const b=await r.blob(); if(!b.size) return;
-    const u=URL.createObjectURL(b), a=new Audio(u); window.luminaFishAudio=a;
-    a.onended=a.onerror=()=>{ URL.revokeObjectURL(u); if(window.luminaFishAudio===a) window.luminaFishAudio=null; };
-    await a.play();
+    const u=new SpeechSynthesisUtterance(clean);
+    u.rate=parseFloat(localStorage.getItem("lumina_v_rate")||"1");
+    u.pitch=parseFloat(localStorage.getItem("lumina_v_pitch")||"1");
+    window.speechSynthesis.speak(u);
   }catch(e){}
+}
+
+let luminaSttSocket = null;
+let luminaAudioCtx = null;
+let luminaMicStream = null;
+let luminaProcessor = null;
+
+function getRenderWsBase(){
+  const base = (typeof API_URL === "string" && API_URL.startsWith("http")) ? API_URL : window.location.origin;
+  return base.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:").replace(/\/$/, "");
+}
+
+function startInworldRealtimeSTT(onTranscript, onError){
+  stopInworldRealtimeSTT();
+  const wsUrl = `${getRenderWsBase()}/api/stt-stream`;
+  luminaSttSocket = new WebSocket(wsUrl);
+
+  luminaSttSocket.onopen = async () => {
+    try{
+      luminaSttSocket.send(JSON.stringify({
+        type: "session.update",
+        model: "inworld/inworld-stt-1.5-realtime:free"
+      }));
+      luminaMicStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000 } });
+      luminaAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      const source = luminaAudioCtx.createMediaStreamSource(luminaMicStream);
+      luminaProcessor = luminaAudioCtx.createScriptProcessor(4096, 1, 1);
+      source.connect(luminaProcessor);
+      luminaProcessor.connect(luminaAudioCtx.destination);
+      luminaProcessor.onaudioprocess = (ev) => {
+        if(!luminaSttSocket || luminaSttSocket.readyState !== WebSocket.OPEN || isMicMuted) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        const pcm16 = new Int16Array(input.length);
+        for(let i=0;i<input.length;i++){
+          const s = Math.max(-1, Math.min(1, input[i]));
+          pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        const bytes = new Uint8Array(pcm16.buffer);
+        let bin = "";
+        for(let i=0;i<bytes.length;i+=0x8000){
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+        }
+        luminaSttSocket.send(JSON.stringify({ type: "input_audio_buffer.append", audio: btoa(bin) }));
+      };
+    }catch(err){
+      if(onError) onError(err?.message || "Mic access failed");
+    }
+  };
+
+  luminaSttSocket.onmessage = (ev) => {
+    try{
+      const data = JSON.parse(ev.data);
+      if(data.type === "error" && onError) onError(data.error || "Realtime STT error");
+      const text = data.transcript || data.delta || data.text || "";
+      const isFinal = Boolean(data.is_final || data.type === "conversation.item.input_audio_transcription.completed");
+      if(text && onTranscript) onTranscript(text, isFinal);
+    }catch(_){}
+  };
+
+  luminaSttSocket.onerror = () => { if(onError) onError("Render STT socket error"); };
+}
+
+function stopInworldRealtimeSTT(){
+  try{ if(luminaProcessor){ luminaProcessor.disconnect(); luminaProcessor = null; } }catch(_){}
+  try{ if(luminaAudioCtx){ luminaAudioCtx.close(); luminaAudioCtx = null; } }catch(_){}
+  try{ if(luminaMicStream){ luminaMicStream.getTracks().forEach(t=>t.stop()); luminaMicStream = null; } }catch(_){}
+  try{ if(luminaSttSocket){ luminaSttSocket.close(); luminaSttSocket = null; } }catch(_){}
 }
 
 function startListening(){
@@ -2011,6 +2250,190 @@ function startListening(){
   r.onresult=e=>{ document.getElementById("message").value=e.results[0][0].transcript; handleInputTyping(); };
 }
 function updateCounter(){ document.getElementById("counter").innerText="Messages: "+currentChat.length; }
+
+/* ====== + TOOLS MENU ====== */
+function toggleToolsMenu(e) {
+  if (e) e.stopPropagation();
+  const btn = document.getElementById("luminaPlusBtn");
+  const menu = document.getElementById("luminaToolsMenu");
+  if (!btn || !menu) return;
+  const isOpen = menu.classList.toggle("open");
+  btn.classList.toggle("open", isOpen);
+  btn.setAttribute("aria-expanded", String(isOpen));
+}
+
+function closeToolsMenu() {
+  const btn = document.getElementById("luminaPlusBtn");
+  const menu = document.getElementById("luminaToolsMenu");
+  if (!btn || !menu) return;
+  menu.classList.remove("open");
+  btn.classList.remove("open");
+  btn.setAttribute("aria-expanded", "false");
+}
+
+document.addEventListener("click", (e) => {
+  const anchor = document.getElementById("luminaToolsAnchor");
+  if (anchor && !anchor.contains(e.target)) closeToolsMenu();
+});
+
+function toolsAction(type) {
+  closeToolsMenu();
+  if (type === "music") openMusicPromptComposer();
+  else if (type === "video") openVideoPromptComposer();
+  else if (type === "image") openImageAttachmentPicker();
+  else if (type === "attach") {
+    const f = document.getElementById("luminaFileAttachment");
+    if (f) f.click();
+  }
+}
+
+function handleGeneralAttachment(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  e.target.value = "";
+  if (file.type.startsWith("image/")) {
+    openImageAttachmentPicker();
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const inp = document.getElementById("message");
+    const snippet = String(reader.result || "").slice(0, 6000);
+    inp.value = `Analyze this attached file (${file.name}):\n\n${snippet}`;
+    handleInputTyping();
+    inp.focus();
+  };
+  reader.readAsText(file);
+}
+
+/* ====== FREE BROWSER MUSIC (DIFFUSERS.JS + WEBGPU) ====== */
+let luminaMusicPipeline = null;
+
+function openMusicPromptComposer() {
+  const ex = document.getElementById("luminaMusicComposer");
+  if (ex) ex.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "luminaMusicComposer";
+  ov.style.cssText =
+    "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,7,14,.78);backdrop-filter:blur(16px);";
+
+  const box = document.createElement("div");
+  box.style.cssText =
+    "width:min(560px,100%);padding:22px;border-radius:24px;background:rgba(13,17,26,.98);border:1px solid rgba(255,255,255,.15);color:#f8fafc;box-shadow:0 30px 90px rgba(0,0,0,.65);";
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div>
+        <div style="font-size:19px;font-weight:800;">🎵 Lumina Music (Free WebGPU)</div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Runs locally in Chrome/Edge via Diffusers.js. First run downloads model weights once.</div>
+      </div>
+      <button id="lmClose" style="border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer;">×</button>
+    </div>
+
+    <input id="lmStyle" type="text" placeholder="Style / mood (e.g. lo-fi chill beat, cinematic synth, Hindi acoustic)"
+      style="width:100%;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;margin-bottom:10px;font-family:inherit;">
+
+    <textarea id="lmLyrics" rows="4" placeholder="Optional lyrics (e.g. [Verse] ... [Chorus] ...)"
+      class="lumina-video-composer-textarea" style="min-height:95px;margin-bottom:10px;"></textarea>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <label style="font-size:12px;color:#cbd5e1;">Duration: <span id="lmDurVal">15</span>s
+        <input id="lmDur" type="range" min="10" max="60" step="5" value="15" oninput="document.getElementById('lmDurVal').innerText=this.value">
+      </label>
+      <button id="lmGen" style="border:0;border-radius:12px;padding:10px 18px;background:linear-gradient(135deg,#19c37d,#38bdf8);color:#05070c;font-weight:800;cursor:pointer;">Generate Track</button>
+    </div>
+  `;
+
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+
+  document.getElementById("lmClose").onclick = () => ov.remove();
+  ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+  document.getElementById("lmGen").onclick = () => {
+    const prompt = document.getElementById("lmStyle").value.trim();
+    const lyrics = document.getElementById("lmLyrics").value.trim();
+    const duration = parseInt(document.getElementById("lmDur").value, 10) || 15;
+    if (!prompt) return document.getElementById("lmStyle").focus();
+    ov.remove();
+    generateBrowserMusic(prompt, lyrics, duration);
+  };
+}
+
+async function generateBrowserMusic(prompt, lyrics, durationSeconds) {
+  const chat = document.getElementById("chat");
+  chat.style.display = "block";
+  updateWelcomeScreen();
+
+  const card = document.createElement("div");
+  card.className = "lumina-music-card";
+  card.innerHTML = `
+    <div style="font-weight:700;font-size:14px;">🎵 Generating music: ${escapeHtml(prompt)}</div>
+    <div class="lumina-music-status" style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Checking WebGPU support...</div>
+    <div class="lumina-music-progress"><div class="lumina-music-progress-bar"></div></div>
+  `;
+  chat.appendChild(card);
+  smoothAutoScroll();
+
+  const statusEl = card.querySelector(".lumina-music-status");
+  const barEl = card.querySelector(".lumina-music-progress-bar");
+
+  if (!navigator.gpu) {
+    statusEl.innerText = "WebGPU is not available on this device/browser. Try desktop Chrome or Edge with a GPU.";
+    barEl.style.width = "100%";
+    barEl.style.background = "#ef4444";
+    return;
+  }
+
+  try {
+    statusEl.innerText = "Loading Diffusers.js engine...";
+    barEl.style.width = "15%";
+
+    const diffusers = await import("https://cdn.jsdelivr.net/npm/@huggingface/diffusers@preview/+esm");
+
+    if (!luminaMusicPipeline) {
+      statusEl.innerText = "Downloading ACE-Step 1.5 weights (first time only, cached in browser)...";
+      luminaMusicPipeline = await diffusers.ACEStepPipeline.fromPretrained(
+        "ACE-Step/Ace-Step1.5",
+        {
+          device: "webgpu",
+          progressCallback: (p) => {
+            if (p && typeof p.progress === "number") {
+              barEl.style.width = `${Math.min(85, 15 + p.progress * 0.7)}%`;
+            }
+          },
+        }
+      );
+    }
+
+    statusEl.innerText = `Composing ${durationSeconds}s track locally...`;
+    barEl.style.width = "90%";
+
+    const result = await luminaMusicPipeline({
+      prompt,
+      lyrics: lyrics || "",
+      duration: durationSeconds,
+    });
+
+    const wavBlob = result instanceof Blob ? result : new Blob([result.audio || result], { type: "audio/wav" });
+    const audioUrl = URL.createObjectURL(wavBlob);
+
+    barEl.style.width = "100%";
+    statusEl.innerText = "Ready (generated locally at ₹0 server cost).";
+    card.innerHTML += `
+      <audio controls src="${audioUrl}"></audio>
+      <div class="lumina-video-actions">
+        <a class="lumina-video-download" href="${audioUrl}" download="lumina-music.wav">Download WAV</a>
+      </div>
+    `;
+    smoothAutoScroll();
+  } catch (err) {
+    statusEl.innerText = "Music generation failed: " + (err?.message || "Unknown error. Check console/WebGPU.");
+    barEl.style.background = "#ef4444";
+    barEl.style.width = "100%";
+  }
+}
+
 </script>
 </body>
 </html>
