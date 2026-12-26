@@ -2445,7 +2445,18 @@ async function generateBrowserMusic(prompt, lyrics, durationSeconds) {
     `;
     smoothAutoScroll();
   } catch (err) {
-    statusEl.innerText = "Music generation failed: " + (err?.message || "Unknown error. Check console/WebGPU.");
+    luminaMusicPipeline = null; // Reset dead WebGPU context on failure
+    const msg = String(err?.message || "Unknown error. Check console/WebGPU.");
+    const isDeviceLost = /context lost its device|device lost|out of memory|oom|instance reference/i.test(msg);
+
+    if (isDeviceLost) {
+      statusEl.innerHTML =
+        "Your browser GPU ran out of memory while running ACE-Step 1.5 locally (it needs ~9–12 GB+ VRAM). " +
+        "Try closing other GPU tabs and using a 10s duration, or generate for free on " +
+        '<a href="https://acemusic.ai" target="_blank" rel="noopener" style="color:var(--accent-color);font-weight:700;text-decoration:underline;">acemusic.ai</a>.';
+    } else {
+      statusEl.innerText = "Music generation failed: " + msg;
+    }
     barEl.style.background = "#ef4444";
     barEl.style.width = "100%";
   }
