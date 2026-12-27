@@ -1041,37 +1041,245 @@ body.light .lumina-tools-menu {
   letter-spacing: 0.3px;
 }
 
-/* ================= MUSIC CARD ================= */
-.lumina-music-card {
-  max-width: 840px;
-  margin: 14px auto;
-  padding: 16px;
-  border-radius: 20px;
-  background: var(--bg-surface);
-  border: 1px solid color-mix(in srgb, var(--accent-color) 40%, var(--border-subtle));
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
-  animation: messagePop 0.35s var(--ease-spring) forwards;
+
+/* ================= LUMINASD (SKYDIVE) PRO WORKSPACE ================= */
+.sd-nav-btn{
+  padding:7px 14px; font-size:12px; font-weight:700; border-radius:999px;
+  background:rgba(16,22,36,0.9); color:#e2e8f0;
+  border:1px solid rgba(56,189,248,0.35);
+  display:inline-flex; align-items:center; gap:7px; box-shadow:none;
+  transition:all .22s var(--ease-spring);
+}
+.sd-nav-btn:hover, .sd-nav-btn.active{
+  background:linear-gradient(135deg, rgba(25,195,125,0.22), rgba(56,189,248,0.22));
+  border-color:#38bdf8; color:#fff;
+  box-shadow:0 0 18px rgba(56,189,248,0.28);
 }
 
-.lumina-music-card audio {
-  width: 100%;
-  margin-top: 10px;
+#luminaSDView{
+  display:none; flex:1; overflow-y:auto; padding:22px 24px 36px; z-index:4;
+  background:
+    radial-gradient(900px circle at 10% 0%, rgba(25,195,125,0.10), transparent 55%),
+    radial-gradient(800px circle at 95% 10%, rgba(56,189,248,0.12), transparent 55%);
 }
 
-.lumina-music-progress {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--border-subtle);
-  overflow: hidden;
-  margin-top: 10px;
+.sd-shell{
+  max-width:1160px; margin:0 auto; display:flex; flex-direction:column; gap:18px;
 }
 
-.lumina-music-progress-bar {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--accent-color), #38bdf8);
-  transition: width 0.25s ease;
+/* Top Hero Control Bar */
+.sd-hero{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;
+  padding:20px 24px; border-radius:22px;
+  background:linear-gradient(145deg, rgba(16,22,36,0.92), rgba(10,14,24,0.94));
+  border:1px solid rgba(255,255,255,0.09);
+  box-shadow:0 24px 60px rgba(0,0,0,0.45);
+  backdrop-filter:blur(24px);
+}
+.sd-brand-wrap{ display:flex; align-items:center; gap:14px; }
+.sd-logo-mark{
+  width:46px; height:46px; border-radius:14px;
+  background:linear-gradient(135deg, rgba(25,195,125,0.22), rgba(56,189,248,0.26));
+  border:1px solid rgba(56,189,248,0.45);
+  display:flex; align-items:center; justify-content:center;
+  color:#38bdf8; box-shadow:0 0 24px rgba(56,189,248,0.22);
+}
+.sd-logo-mark svg{ width:22px; height:22px; }
+.sd-brand-title{ font-size:20px; font-weight:800; letter-spacing:-0.4px; display:flex; align-items:center; gap:10px; }
+.sd-brand-sub{ font-size:12.5px; color:#94a3b8; margin-top:2px; }
+
+.sd-status-pill{
+  font-size:11px; font-weight:700; padding:4px 11px; border-radius:999px;
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(148,163,184,0.14); color:#cbd5e1;
+  border:1px solid rgba(148,163,184,0.28);
+}
+.sd-status-pill::before{
+  content:""; width:7px; height:7px; border-radius:50%; background:#94a3b8;
+}
+.sd-status-pill.connected{
+  background:rgba(25,195,125,0.15); color:#34d399; border-color:rgba(25,195,125,0.45);
+}
+.sd-status-pill.connected::before{
+  background:#19c37d; box-shadow:0 0 8px #19c37d;
+}
+.sd-status-pill.stopped{
+  background:rgba(239,68,68,0.16); color:#f87171; border-color:rgba(239,68,68,0.45);
+}
+.sd-status-pill.stopped::before{ background:#ef4444; }
+
+.sd-actions-bar{ display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+.sd-btn{
+  padding:9px 15px; border-radius:11px; font-size:12.5px; font-weight:700;
+  border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.06);
+  color:#e2e8f0; display:inline-flex; align-items:center; gap:7px;
+  cursor:pointer; box-shadow:none; transition:all .2s var(--ease-spring);
+}
+.sd-btn:hover{
+  transform:translateY(-1px); background:rgba(255,255,255,0.11);
+  border-color:rgba(56,189,248,0.45); box-shadow:0 6px 18px rgba(0,0,0,0.28);
+}
+.sd-btn-primary{
+  background:linear-gradient(135deg, #19c37d, #0ea5e9); color:#041016; border:none;
+}
+.sd-btn-primary:hover{
+  background:linear-gradient(135deg, #22d389, #38bdf8); color:#041016;
+  box-shadow:0 8px 24px rgba(25,195,125,0.35);
+}
+.sd-btn-danger{
+  background:rgba(239,68,68,0.16); color:#fca5a5; border-color:rgba(239,68,68,0.45);
+}
+.sd-btn-danger:hover{
+  background:#ef4444; color:#fff; border-color:#ef4444;
+  box-shadow:0 8px 22px rgba(239,68,68,0.38);
+}
+
+/* Main 2-column Bento Layout */
+.sd-workspace-grid{
+  display:grid; grid-template-columns:1.55fr 1fr; gap:18px; align-items:start;
+}
+@media(max-width:960px){ .sd-workspace-grid{ grid-template-columns:1fr; } }
+
+.sd-panel{
+  background:rgba(13,18,30,0.88); backdrop-filter:blur(22px);
+  border:1px solid rgba(255,255,255,0.08); border-radius:20px;
+  padding:20px; box-shadow:0 18px 46px rgba(0,0,0,0.36);
+}
+.sd-panel-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-bottom:14px;
+}
+.sd-panel-title{
+  font-size:13px; font-weight:800; letter-spacing:.5px; text-transform:uppercase;
+  color:#cbd5e1; display:flex; align-items:center; gap:8px;
+}
+.sd-panel-meta{ font-size:12px; color:#64748b; font-weight:600; }
+
+/* Virtual PC Stage Preview (shows Lumina Cursor moving cleanly — NO tail) */
+.sd-stage{
+  position:relative; height:240px; border-radius:16px; overflow:hidden;
+  background:
+    linear-gradient(rgba(56,189,248,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.05) 1px, transparent 1px),
+    radial-gradient(500px circle at 50% 45%, rgba(25,195,125,0.08), rgba(6,10,19,0.96) 72%);
+  background-size:28px 28px, 28px 28px, 100% 100%;
+  border:1px solid rgba(56,189,248,0.22);
+  margin-bottom:14px;
+}
+.sd-stage-bar{
+  position:absolute; top:10px; left:12px; right:12px;
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:11px; color:#94a3b8; font-weight:600; pointer-events:none;
+}
+.sd-stage-dot{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 9px; border-radius:999px;
+  background:rgba(10,15,26,0.82); border:1px solid rgba(255,255,255,0.08);
+}
+.sd-stage-target{
+  position:absolute; padding:8px 13px; border-radius:10px;
+  font-size:11.5px; font-weight:700; color:#cbd5e1;
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1);
+  pointer-events:none;
+}
+
+/* Command Composer */
+.sd-composer{
+  display:flex; align-items:center; gap:9px;
+  padding:8px; border-radius:15px;
+  background:rgba(8,12,22,0.92);
+  border:1px solid rgba(255,255,255,0.12);
+  transition:border-color .2s ease, box-shadow .2s ease;
+}
+.sd-composer:focus-within{
+  border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,0.15);
+}
+.sd-composer input{
+  flex:1; min-width:0; border:none; outline:none; background:transparent;
+  color:#f8fafc; font-size:14px; padding:10px 8px; font-family:inherit;
+}
+.sd-composer input::placeholder{ color:#64748b; }
+
+.sd-quick-chips{
+  display:flex; flex-wrap:wrap; gap:7px; margin-top:11px;
+}
+.sd-chip{
+  padding:5px 11px; border-radius:999px; font-size:11.5px; font-weight:600;
+  background:rgba(255,255,255,0.04); color:#94a3b8;
+  border:1px solid rgba(255,255,255,0.08); cursor:pointer; box-shadow:none;
+}
+.sd-chip:hover{
+  background:rgba(56,189,248,0.14); color:#e0f2fe; border-color:rgba(56,189,248,0.4);
+  transform:none; box-shadow:none;
+}
+
+/* Approval & Activity Cards */
+.sd-approval-card{
+  border:1px solid rgba(56,189,248,0.32);
+  background:linear-gradient(145deg, rgba(16,24,40,0.92), rgba(10,15,28,0.92));
+  border-radius:14px; padding:14px; margin-top:10px;
+}
+.sd-approval-head{
+  display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;
+}
+.sd-badge{
+  font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.5px;
+  padding:3px 8px; border-radius:999px;
+  background:rgba(56,189,248,0.16); color:#38bdf8;
+}
+.sd-badge.approved{ background:rgba(25,195,125,0.18); color:#34d399; }
+.sd-badge.rejected{ background:rgba(239,68,68,0.18); color:#f87171; }
+.sd-log-item{
+  font-size:12.5px; padding:10px 12px; border-radius:12px;
+  background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);
+  margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.sd-empty{
+  font-size:12.5px; color:#64748b; padding:14px; border-radius:12px;
+  border:1px dashed rgba(255,255,255,0.12); text-align:center;
+}
+
+/* Voice confirm banner */
+.sd-voice-banner{
+  display:none; margin-top:11px; padding:12px 14px; border-radius:13px;
+  background:rgba(56,189,248,0.11); border:1px solid rgba(56,189,248,0.35);
+}
+
+/* ================= CLEAN LUMINA PC CURSOR (NO TAIL) ================= */
+#luminaCursorOverlay{
+  position:fixed; top:0; left:0; width:0; height:0;
+  pointer-events:none; z-index:99999; display:none;
+  transform:translate3d(50vw, 50vh, 0);
+  transition:transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change:transform;
+}
+#luminaCursorOverlay.active{ display:block; }
+.lumina-cursor-pointer{
+  width:26px; height:26px; margin:-2px 0 0 -2px;
+  filter:drop-shadow(0 4px 12px rgba(56,189,248,0.55)) drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+  transition:transform 0.14s ease;
+}
+#luminaCursorOverlay.clicking .lumina-cursor-pointer{
+  transform:scale(0.84);
+}
+.lumina-cursor-tag{
+  position:absolute; top:22px; left:16px;
+  padding:3px 9px; border-radius:999px;
+  background:linear-gradient(135deg, #19c37d, #0ea5e9);
+  color:#041016; font-size:10.5px; font-weight:800; letter-spacing:.2px;
+  white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,0.4);
+}
+.lumina-cursor-ring{
+  position:absolute; top:-10px; left:-10px; width:24px; height:24px;
+  border-radius:50%; border:2px solid #38bdf8; opacity:0;
+  pointer-events:none;
+}
+#luminaCursorOverlay.clicking .lumina-cursor-ring{
+  animation:luminaClickRing 0.42s ease-out forwards;
+}
+@keyframes luminaClickRing{
+  0%{ transform:scale(0.5); opacity:0.95; }
+  100%{ transform:scale(2.1); opacity:0; }
 }
 
 </style>
@@ -1119,6 +1327,7 @@ body.light .lumina-tools-menu {
   <symbol id="icon-online" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="icon-offline" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
   <symbol id="icon-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="icon-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
 </svg>
 
 <div class="sidebar" id="appSidebar">
@@ -1159,6 +1368,7 @@ body.light .lumina-tools-menu {
     </div>
 
     <div class="header-tools">
+      <button class="sd-nav-btn" id="luminaSDTabBtn" type="button" onclick="switchMainTab('skydive')"><svg class="li-icon"><use href="#icon-monitor"></use></svg> <span>LuminaSD</span></button>
       <button class="icon-pill-btn" id="scrollToggleBtn" onclick="toggleAutoScroll()" title="Toggle Auto Scroll">
         <svg class='li-icon'><use href='#icon-scroll'></use></svg> <span class="lbl">Scroll: ON</span>
       </button>
@@ -1166,6 +1376,102 @@ body.light .lumina-tools-menu {
   </div>
 
   <div id="mood">Mood: neutral</div>
+
+  
+  
+  <div id="luminaSDView">
+    <div class="sd-shell">
+      <div class="sd-hero">
+        <div class="sd-brand-wrap">
+          <div class="sd-logo-mark">
+            <svg class="li-icon"><use href="#icon-monitor"></use></svg>
+          </div>
+          <div>
+            <div class="sd-brand-title">
+              <span>LuminaSD</span>
+              <span class="sd-status-pill" id="sdConnStatus">Disconnected</span>
+            </div>
+            <div class="sd-brand-sub" id="sdDeviceInfo">
+              Secure Windows computer-use workspace &bull; Approval mode active
+            </div>
+          </div>
+        </div>
+        <div class="sd-actions-bar">
+          <button type="button" class="sd-btn sd-btn-primary" id="sdCursorToggleBtn" onclick="sdToggleCursor()">
+            <svg class="li-icon"><use href="#icon-sparkle"></use></svg>
+            <span>Activate Cursor</span>
+          </button>
+          <button type="button" class="sd-btn" onclick="sdPairDevice()">Pair Windows PC</button>
+          <button type="button" class="sd-btn sd-btn-danger" onclick="sdEmergencyStop()">Emergency Stop</button>
+          <button type="button" class="sd-btn" onclick="switchMainTab('chat')">Back to Chat</button>
+        </div>
+      </div>
+
+      <div class="sd-workspace-grid">
+        <div class="sd-panel">
+          <div class="sd-panel-head">
+            <div class="sd-panel-title">
+              <svg class="li-icon"><use href="#icon-monitor"></use></svg>
+              <span>Live Action Stage</span>
+            </div>
+            <div class="sd-panel-meta" id="sdTaskState">State: Idle</div>
+          </div>
+
+          <div class="sd-stage" id="sdStage">
+            <div class="sd-stage-bar">
+              <span class="sd-stage-dot">Windows Desktop Preview</span>
+              <span class="sd-stage-dot" id="sdCursorLabel">Cursor: Standby</span>
+            </div>
+            <div class="sd-stage-target" style="top:64px;left:36px;">Files &amp; Explorer</div>
+            <div class="sd-stage-target" style="top:64px;right:36px;">Browser</div>
+            <div class="sd-stage-target" style="bottom:32px;left:42%;">Taskbar / Apps</div>
+          </div>
+
+          <div class="sd-composer">
+            <button type="button" class="sd-btn" style="padding:9px 11px;" onclick="sdVoiceCapture()" title="Voice command">
+              <svg class="li-icon"><use href="#icon-mic"></use></svg>
+            </button>
+            <input type="text" id="sdCommandInput" placeholder="Instruct LuminaSD (e.g. Open Chrome and search docs)..." onkeydown="if(event.key==='Enter'){event.preventDefault();sdSubmitCommand();}">
+            <button type="button" class="sd-btn sd-btn-primary" onclick="sdSubmitCommand()">Send Command</button>
+          </div>
+
+          <div class="sd-quick-chips">
+            <button type="button" class="sd-chip" onclick="sdFillCommand('Open Chrome and go to asklumina.in')">Open asklumina.in</button>
+            <button type="button" class="sd-chip" onclick="sdFillCommand('Open Notepad and draft a checklist')">Open Notepad</button>
+            <button type="button" class="sd-chip" onclick="sdFillCommand('Open File Explorer Downloads folder')">Open Downloads</button>
+            <button type="button" class="sd-chip" onclick="sdTestCursorMove()">Test Cursor Move</button>
+          </div>
+
+          <div id="sdVoiceConfirmBox" class="sd-voice-banner">
+            <div style="font-size:12.5px;color:#e0f2fe;">Recognized voice command: <strong id="sdVoiceText"></strong></div>
+            <div style="display:flex;gap:8px;margin-top:9px;">
+              <button type="button" class="sd-btn sd-btn-primary" onclick="sdConfirmVoiceCommand()">Confirm &amp; Plan</button>
+              <button type="button" class="sd-btn" onclick="sdCancelVoiceCommand()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="sd-panel">
+            <div class="sd-panel-head">
+              <div class="sd-panel-title">Approval Queue</div>
+              <div class="sd-panel-meta">Mode: APPROVAL</div>
+            </div>
+            <div id="sdApprovalsList"><div class="sd-empty">No pending approvals. Submit a command to generate a safe step plan.</div></div>
+          </div>
+
+          <div class="sd-panel">
+            <div class="sd-panel-head">
+              <div class="sd-panel-title">Connected Devices &amp; Activity</div>
+            </div>
+            <div id="sdDevicesList"></div>
+            <div id="sdActivityList" style="margin-top:10px;"><div class="sd-empty">No tasks executed yet.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
   <div id="chatContainer">
     <div id="welcomeScreen" class="welcome-screen">
@@ -1226,12 +1532,6 @@ body.light .lumina-tools-menu {
         >+</button>
 
         <div class="lumina-tools-menu" id="luminaToolsMenu" role="menu">
-          <button type="button" class="lumina-tool-item" role="menuitem" onclick="toolsAction('music')">
-            <span><svg class="li-icon"><use href="#icon-music"></use></svg></span>
-            <span>Music</span>
-            <span class="lumina-tool-badge">FREE</span>
-          </button>
-
           <button type="button" class="lumina-tool-item" role="menuitem" onclick="toolsAction('video')">
             <span>▶</span>
             <span>Video</span>
@@ -2306,8 +2606,7 @@ document.addEventListener("click", (e) => {
 
 function toolsAction(type) {
   closeToolsMenu();
-  if (type === "music") openMusicPromptComposer();
-  else if (type === "video") openVideoPromptComposer();
+  if (type === "video") openVideoPromptComposer();
   else if (type === "image") openImageAttachmentPicker();
   else if (type === "attach") {
     const f = document.getElementById("luminaFileAttachment");
@@ -2334,162 +2633,263 @@ function handleGeneralAttachment(e) {
   reader.readAsText(file);
 }
 
-/* ====== FREE BROWSER MUSIC (DIFFUSERS.JS + WEBGPU) ====== */
-let luminaMusicPipeline = null;
 
-function openMusicPromptComposer() {
-  const ex = document.getElementById("luminaMusicComposer");
-  if (ex) ex.remove();
+</script>
+<script>
 
-  const ov = document.createElement("div");
-  ov.id = "luminaMusicComposer";
-  ov.style.cssText =
-    "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,7,14,.78);backdrop-filter:blur(16px);";
+/* ================= LUMINASD CLIENT & CLEAN CURSOR ================= */
+let sdState = { pairedDevice: null, pendingVoice: "", pollTimer: null, cursorActive: false };
 
-  const box = document.createElement("div");
-  box.style.cssText =
-    "width:min(560px,100%);padding:22px;border-radius:24px;background:rgba(13,17,26,.98);border:1px solid rgba(255,255,255,.15);color:#f8fafc;box-shadow:0 30px 90px rgba(0,0,0,.65);";
-
-  box.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <div>
-        <div style="font-size:19px;font-weight:800;">🎵 Lumina Music (Free WebGPU)</div>
-        <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Runs locally in Chrome/Edge via Diffusers.js. First run downloads model weights once.</div>
-      </div>
-      <button id="lmClose" style="border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer;">×</button>
-    </div>
-
-    <input id="lmStyle" type="text" placeholder="Style / mood (e.g. lo-fi chill beat, cinematic synth, Hindi acoustic)"
-      style="width:100%;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;margin-bottom:10px;font-family:inherit;">
-
-    <textarea id="lmLyrics" rows="4" placeholder="Optional lyrics (e.g. [Verse] ... [Chorus] ...)"
-      class="lumina-video-composer-textarea" style="min-height:95px;margin-bottom:10px;"></textarea>
-
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-      <label style="font-size:12px;color:#cbd5e1;">Duration: <span id="lmDurVal">15</span>s
-        <input id="lmDur" type="range" min="10" max="60" step="5" value="15" oninput="document.getElementById('lmDurVal').innerText=this.value">
-      </label>
-      <button id="lmGen" style="border:0;border-radius:12px;padding:10px 18px;background:linear-gradient(135deg,#19c37d,#38bdf8);color:#05070c;font-weight:800;cursor:pointer;">Generate Track</button>
-    </div>
-  `;
-
-  ov.appendChild(box);
-  document.body.appendChild(ov);
-
-  document.getElementById("lmClose").onclick = () => ov.remove();
-  ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
-  document.getElementById("lmGen").onclick = () => {
-    const prompt = document.getElementById("lmStyle").value.trim();
-    const lyrics = document.getElementById("lmLyrics").value.trim();
-    const duration = parseInt(document.getElementById("lmDur").value, 10) || 15;
-    if (!prompt) return document.getElementById("lmStyle").focus();
-    ov.remove();
-    generateBrowserMusic(prompt, lyrics, duration);
-  };
+function sdFillCommand(text) {
+  const inp = document.getElementById("sdCommandInput");
+  if (inp) { inp.value = text; inp.focus(); }
 }
 
-async function generateBrowserMusic(prompt, lyrics, durationSeconds) {
-  const chat = document.getElementById("chat");
-  chat.style.display = "block";
-  updateWelcomeScreen();
+function sdSetCursorVisible(show, labelText) {
+  sdState.cursorActive = Boolean(show);
+  const el = document.getElementById("luminaCursorOverlay");
+  const btn = document.getElementById("sdCursorToggleBtn");
+  const lbl = document.getElementById("sdCursorLabel");
+  const tag = document.getElementById("luminaCursorTag");
+  if (el) el.classList.toggle("active", sdState.cursorActive);
+  if (btn) btn.querySelector("span").innerText = sdState.cursorActive ? "Hide Cursor" : "Activate Cursor";
+  if (lbl) lbl.innerText = sdState.cursorActive ? "Cursor: Active" : "Cursor: Standby";
+  if (tag && labelText) tag.innerText = labelText;
+}
 
-  const card = document.createElement("div");
-  card.className = "lumina-music-card";
-  card.innerHTML = `
-    <div style="font-weight:700;font-size:14px;">🎵 Generating music: ${escapeHtml(prompt)}</div>
-    <div class="lumina-music-status" style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Checking WebGPU support...</div>
-    <div class="lumina-music-progress"><div class="lumina-music-progress-bar"></div></div>
-  `;
-  chat.appendChild(card);
-  smoothAutoScroll();
+function sdToggleCursor() {
+  sdSetCursorVisible(!sdState.cursorActive, "Lumina Ready");
+  if (sdState.cursorActive) sdMoveCursorToStageCenter();
+}
 
-  const statusEl = card.querySelector(".lumina-music-status");
-  const barEl = card.querySelector(".lumina-music-progress-bar");
+function sdMoveCursorTo(x, y, labelText, doClick = false) {
+  const el = document.getElementById("luminaCursorOverlay");
+  const tag = document.getElementById("luminaCursorTag");
+  if (!el) return;
+  if (!sdState.cursorActive) sdSetCursorVisible(true, labelText || "Lumina");
+  if (tag && labelText) tag.innerText = labelText;
+  el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+  if (doClick) {
+    setTimeout(() => {
+      el.classList.remove("clicking");
+      void el.offsetWidth;
+      el.classList.add("clicking");
+      setTimeout(() => el.classList.remove("clicking"), 440);
+    }, 620);
+  }
+}
 
-  if (!navigator.gpu) {
-    statusEl.innerText = "WebGPU is not available on this device/browser. Try desktop Chrome or Edge with a GPU.";
-    barEl.style.width = "100%";
-    barEl.style.background = "#ef4444";
+function sdMoveCursorToStageCenter() {
+  const stage = document.getElementById("sdStage");
+  if (!stage) return;
+  const r = stage.getBoundingClientRect();
+  sdMoveCursorTo(r.left + r.width * 0.5, r.top + r.height * 0.5, "Lumina Ready", false);
+}
+
+function sdTestCursorMove() {
+  const stage = document.getElementById("sdStage");
+  if (!stage) return;
+  const r = stage.getBoundingClientRect();
+  sdMoveCursorTo(r.left + 88, r.top + 80, "Opening Files", true);
+  setTimeout(() => sdMoveCursorTo(r.right - 90, r.top + 80, "Browser Ready", true), 1150);
+  setTimeout(() => sdMoveCursorTo(r.left + r.width * 0.5, r.top + r.height * 0.52, "Done", false), 2250);
+}
+
+function switchMainTab(tab) {
+  const sdView = document.getElementById("luminaSDView");
+  const chatContainer = document.getElementById("chatContainer");
+  const suggestions = document.getElementById("suggestions");
+  const dock = document.querySelector(".input-dock-shell");
+  const mood = document.getElementById("mood");
+  const btn = document.getElementById("luminaSDTabBtn");
+  const isSD = tab === "skydive";
+  if (sdView) sdView.style.display = isSD ? "block" : "none";
+  if (chatContainer) chatContainer.style.display = isSD ? "none" : "flex";
+  if (suggestions) suggestions.style.display = isSD ? "none" : "flex";
+  if (dock) dock.style.display = isSD ? "none" : "block";
+  if (mood) mood.style.display = isSD ? "none" : "block";
+  if (btn) btn.classList.toggle("active", isSD);
+  if (isSD) {
+    sdRefreshStatus();
+    if (!sdState.pollTimer) sdState.pollTimer = setInterval(sdRefreshStatus, 3000);
+  } else {
+    if (sdState.pollTimer) { clearInterval(sdState.pollTimer); sdState.pollTimer = null; }
+    sdSetCursorVisible(false);
+  }
+}
+
+async function sdPairDevice() {
+  try {
+    const codeRes = await fetch("/api/skydive/pair/code", { method: "POST" }).then(r => r.json());
+    const code = prompt(`Enter this pairing code in your local Windows companion (or press OK to pair this session): ${codeRes.pairing_code}`, codeRes.pairing_code);
+    if (!code) return;
+    const claimRes = await fetch("/api/skydive/pair/claim", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pairing_code: code.trim(), name: "Windows Desktop", platform: "Windows" })
+    }).then(r => r.json());
+    if (claimRes.device_id) {
+      sdState.pairedDevice = claimRes;
+      localStorage.setItem("lumina_sd_device", JSON.stringify(claimRes));
+      sdSetCursorVisible(true, "Connected");
+      sdMoveCursorToStageCenter();
+      sdRefreshStatus();
+    } else {
+      alert(claimRes.error || "Pairing failed");
+    }
+  } catch (e) {
+    alert("Backend /api/skydive routes unavailable. Make sure app.py is deployed.");
+  }
+}
+
+async function sdEmergencyStop() {
+  sdSetCursorVisible(false);
+  await fetch("/api/skydive/stop", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: "User clicked Emergency Stop" })
+  }).catch(() => {});
+  sdRefreshStatus();
+}
+
+function sdVoiceCapture() {
+  if (!("webkitSpeechRecognition" in window)) { alert("Speech recognition not supported in this browser."); return; }
+  const rec = new webkitSpeechRecognition();
+  rec.lang = "en-IN";
+  rec.onresult = (ev) => {
+    sdState.pendingVoice = ev.results[0][0].transcript || "";
+    document.getElementById("sdVoiceText").innerText = sdState.pendingVoice;
+    document.getElementById("sdVoiceConfirmBox").style.display = "block";
+  };
+  rec.start();
+}
+
+function sdConfirmVoiceCommand() {
+  document.getElementById("sdCommandInput").value = sdState.pendingVoice;
+  document.getElementById("sdVoiceConfirmBox").style.display = "none";
+  sdSubmitCommand();
+}
+
+function sdCancelVoiceCommand() {
+  sdState.pendingVoice = "";
+  document.getElementById("sdVoiceConfirmBox").style.display = "none";
+}
+
+async function sdSubmitCommand() {
+  const saved = JSON.parse(localStorage.getItem("lumina_sd_device") || "null");
+  const dev = sdState.pairedDevice || saved;
+  if (!dev || !dev.device_id) { alert("Pair a Windows companion device first."); return; }
+  const cmd = document.getElementById("sdCommandInput").value.trim();
+  if (!cmd) return;
+  document.getElementById("sdTaskState").innerText = "State: Planning";
+  sdSetCursorVisible(true, "Planning...");
+  sdMoveCursorToStageCenter();
+  const res = await fetch("/api/skydive/tasks", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ command: cmd, device_id: dev.device_id })
+  }).then(r => r.json()).catch(() => ({ error: "Could not reach /api/skydive/tasks" }));
+  if (res.error) { alert(res.error); return; }
+  document.getElementById("sdCommandInput").value = "";
+  sdRenderTask(res.task);
+}
+
+async function sdDecideApproval(taskId, approvalId, actionHash, decision) {
+  if (decision === "approve") sdTestCursorMove();
+  const res = await fetch(`/api/skydive/tasks/${taskId}/approve`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approval_id: approvalId, action_hash: actionHash, decision })
+  }).then(r => r.json()).catch(() => ({}));
+  if (res.task) sdRenderTask(res.task);
+}
+
+function sdRenderTask(task) {
+  if (!task) return;
+  document.getElementById("sdTaskState").innerText = `State: ${task.state} (${task.task_id})`;
+  const list = document.getElementById("sdApprovalsList");
+  const approvals = task.approvals || [];
+  if (!approvals.length) {
+    list.innerHTML = '<div class="sd-empty">No approval items for this task.</div>';
     return;
   }
-
-  try {
-    statusEl.innerText = "Loading Diffusers.js engine...";
-    barEl.style.width = "15%";
-
-    const diffusers = await import("https://cdn.jsdelivr.net/npm/@huggingface/diffusers@0.0.1-preview.2/+esm");
-    const DiffusionPipeline = diffusers.DiffusionPipeline;
-    if (!DiffusionPipeline || typeof DiffusionPipeline.from_pretrained !== "function") {
-      throw new Error("DiffusionPipeline.from_pretrained not found. Exports: " + Object.keys(diffusers).join(", "));
-    }
-
-    const modelId = "ACE-Music/acestep-v15-xl-turbo-diffusers";
-    if (typeof DiffusionPipeline.checkAvailability === "function") {
-      const support = await DiffusionPipeline.checkAvailability(modelId);
-      if (support && support.ok === false) {
-        throw new Error(support.reason || "Device/checkpoint not supported for browser music.");
-      }
-    }
-
-    if (!luminaMusicPipeline) {
-      statusEl.innerText = "Downloading model weights (first time only, cached in browser)...";
-      luminaMusicPipeline = await DiffusionPipeline.from_pretrained(modelId, {
-        progress_callback: (p) => {
-          const pct = typeof p?.progress === "number" ? p.progress : null;
-          if (pct !== null) {
-            const norm = pct <= 1 ? pct * 100 : pct;
-            barEl.style.width = `${Math.min(85, 15 + norm * 0.7)}%`;
-          }
-        },
-      });
-    }
-
-    statusEl.innerText = `Composing ${durationSeconds}s track locally...`;
-    barEl.style.width = "90%";
-
-    const result = await luminaMusicPipeline({
-      prompt,
-      lyrics: lyrics || "",
-      duration: durationSeconds,
-    });
-
-    const audioObj = Array.isArray(result?.audios) ? result.audios[0] : result;
-    const wavBlob =
-      audioObj && typeof audioObj.toBlob === "function"
-        ? await audioObj.toBlob()
-        : audioObj instanceof Blob
-          ? audioObj
-          : new Blob([audioObj?.audio || audioObj], { type: "audio/wav" });
-
-    const audioUrl = URL.createObjectURL(wavBlob);
-
-    barEl.style.width = "100%";
-    statusEl.innerText = "Ready (generated locally at ₹0 server cost).";
-    card.innerHTML += `
-      <audio controls src="${audioUrl}"></audio>
-      <div class="lumina-video-actions">
-        <a class="lumina-video-download" href="${audioUrl}" download="lumina-music.wav">Download WAV</a>
+  list.innerHTML = approvals.map(a => {
+    const bCls = a.status === "approved" ? "approved" : (a.status === "rejected" ? "rejected" : "");
+    return `
+      <div class="sd-approval-card">
+        <div class="sd-approval-head">
+          <div style="font-weight:700;font-size:13px;">${escapeHtml(a.action)}</div>
+          <span class="sd-badge ${bCls}">${escapeHtml(a.status)}</span>
+        </div>
+        <div style="font-size:12px;color:#94a3b8;">Target: <strong style="color:#e2e8f0;">${escapeHtml(a.target)}</strong></div>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">${escapeHtml(a.description)}</div>
+        <div style="font-size:11px;color:#64748b;margin-top:4px;">Expected: ${escapeHtml(a.expected_changes)}</div>
+        ${a.status === "pending" ? `
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button type="button" class="sd-btn sd-btn-primary" onclick="sdDecideApproval('${task.task_id}','${a.approval_id}','${a.action_hash}','approve')">Approve</button>
+            <button type="button" class="sd-btn sd-btn-danger" onclick="sdDecideApproval('${task.task_id}','${a.approval_id}','${a.action_hash}','reject')">Reject</button>
+          </div>` : ""}
       </div>
     `;
-    smoothAutoScroll();
-  } catch (err) {
-    luminaMusicPipeline = null; // Reset dead WebGPU context on failure
-    const msg = String(err?.message || "Unknown error. Check console/WebGPU.");
-    const isDeviceLost = /context lost its device|device lost|out of memory|oom|instance reference/i.test(msg);
+  }).join("");
+}
 
-    if (isDeviceLost) {
-      statusEl.innerHTML =
-        "Your browser GPU ran out of memory while running ACE-Step 1.5 locally (it needs ~9–12 GB+ VRAM). " +
-        "Try closing other GPU tabs and using a 10s duration, or generate for free on " +
-        '<a href="https://acemusic.ai" target="_blank" rel="noopener" style="color:var(--accent-color);font-weight:700;text-decoration:underline;">acemusic.ai</a>.';
-    } else {
-      statusEl.innerText = "Music generation failed: " + msg;
-    }
-    barEl.style.background = "#ef4444";
-    barEl.style.width = "100%";
+async function sdRefreshStatus() {
+  const data = await fetch("/api/skydive/status").then(r => r.json()).catch(() => null);
+  if (!data) return;
+  const saved = JSON.parse(localStorage.getItem("lumina_sd_device") || "null");
+  const activeDev = (data.devices || []).find(d => saved && d.device_id === saved.device_id && !d.revoked);
+  const badge = document.getElementById("sdConnStatus");
+  const info = document.getElementById("sdDeviceInfo");
+  badge.className = "sd-status-pill";
+  if (data.emergency_stop && data.emergency_stop.active) {
+    badge.classList.add("stopped");
+    badge.innerText = "Emergency Stop";
+    info.innerText = data.emergency_stop.reason || "Emergency stop active.";
+  } else if (activeDev) {
+    badge.classList.add("connected");
+    badge.innerText = "Connected";
+    info.innerText = `Paired: ${activeDev.name} (${activeDev.platform}) • Last seen: ${activeDev.last_seen}`;
+  } else {
+    badge.innerText = "Disconnected";
+    info.innerText = "Secure Windows computer-use workspace • Approval mode active";
   }
+  const devEl = document.getElementById("sdDevicesList");
+  const devs = data.devices || [];
+  devEl.innerHTML = devs.length ? devs.map(d => `
+    <div class="sd-log-item">
+      <span><strong>${escapeHtml(d.name)}</strong> <span style="color:#64748b;">(${escapeHtml(d.device_id)})</span></span>
+      <span>${d.revoked ? '<span style="color:#f87171;">Revoked</span>' : `<button type="button" class="sd-btn sd-btn-danger" style="padding:3px 9px;font-size:11px;" onclick="sdRevoke('${d.device_id}')">Revoke</button>`}</span>
+    </div>
+  `).join("") : '<div class="sd-empty">No paired devices yet.</div>';
+
+  const actEl = document.getElementById("sdActivityList");
+  const tasks = (data.tasks || []).slice(-6).reverse();
+  actEl.innerHTML = tasks.length ? tasks.map(t => `
+    <div class="sd-log-item">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(t.command)}</span>
+      <span class="sd-badge">${escapeHtml(t.state)}</span>
+    </div>
+  `).join("") : '<div class="sd-empty">No tasks executed yet.</div>';
+  if (data.tasks && data.tasks.length) sdRenderTask(data.tasks[data.tasks.length - 1]);
+}
+
+async function sdRevoke(deviceId) {
+  await fetch(`/api/skydive/devices/${deviceId}/revoke`, { method: "POST" });
+  sdRefreshStatus();
 }
 
 </script>
+
+<div id="luminaCursorOverlay" aria-hidden="true">
+  <div class="lumina-cursor-ring"></div>
+  <svg class="lumina-cursor-pointer" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M4.5 3.5L23.5 11.2L14.8 14.3L11.7 23.2L4.5 3.5Z" fill="url(#luminaCurGrad)" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round"/>
+    <defs>
+      <linearGradient id="luminaCurGrad" x1="4" y1="3" x2="23" y2="23" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#19c37d"/>
+        <stop offset="1" stop-color="#38bdf8"/>
+      </linearGradient>
+    </defs>
+  </svg>
+  <div class="lumina-cursor-tag" id="luminaCursorTag">Lumina</div>
+</div>
+
 </body>
 </html>
