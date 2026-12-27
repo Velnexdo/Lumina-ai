@@ -1064,6 +1064,302 @@ def internal_error(error):
     return jsonify({"error": "Internal server error."}), 500
 
 
+
+# ==================================================
+# LUMINASD (SKYDIVE) — DEVICE PAIRING & TASK CONTROL
+# ==================================================
+
+import hashlib
+import hmac
+
+LUMINASD_DEVICES = {}      # device_id -> record (paired, revoked, token_hash, name, platform, last_seen)
+LUMINASD_PAIRINGS = {}     # pairing_code -> expires_at
+LUMINASD_TASKS = {}        # task_id -> task dict
+LUMINASD_PENDING_QUEUE = {}  # device_id -> list of approved actions waiting for companion poll
+LUMINASD_EMERGENCY_STOP = {"active": False, "reason": "", "updated_at": None}
+
+HIGH_RISK_ACTION_TYPES = {
+    "delete_file", "overwrite_file", "install_software", "admin_command",
+    "send_message", "upload_file", "change_settings", "make_purchase"
+}
+
+def _hash_token(token: str) -> str:
+    salt = app.secret_key.encode("utf-8")
+    return hmac.new(salt, token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+def _verify_device_auth(req):
+    device_id = (req.headers.get("X-Device-Id") or "").strip()
+    token = (req.headers.get("X-Device-Token") or "").strip()
+    if not device_id or not token:
+        return None
+    rec = LUMINASD_DEVICES.get(device_id)
+    if not rec or rec.get("revoked"):
+        return None
+    if not hmac.compare_digest(rec.get("token_hash", ""), _hash_token(token)):
+        return None
+    rec["last_seen"] = datetime.now(timezone.utc).isoformat()
+    return rec
+
+def _is_high_risk(step: dict) -> bool:
+    atype = str(step.get("type", "")).lower().strip()
+    if atype in HIGH_RISK_ACTION_TYPES:
+        return True
+    desc = f"{step.get('action','')} {step.get('target','')} {step.get('description','')}".lower()
+    return any(k in desc for k in ("delete", "rm ", "uninstall", "admin", "sudo", "purchase", "buy", "pay", "upload", "send email", "send message"))
+
+def _plan_steps_with_ai(command: str):
+    prompt_messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are LuminaSD planner. Convert the user's computer control command into a JSON object "
+                "with key 'steps', where each step has: id, type (open_app|focus_window|click|type_text|hotkey|scroll|browser_nav|delete_file|overwrite_file|install_software|admin_command|send_message|upload_file|change_settings|make_purchase), "
+                "action, target, description, expected_changes. Keep it concise and safe. Output JSON only."
+            )
+        },
+        {"role": "user", "content": command}
+    ]
+    raw = ask_ai(command, messages=prompt_messages, persona="coder")
+    steps = []
+    try:
+        m = re.search(r"\{[\s\S]*\}", raw)
+        if m:
+            parsed = json.loads(m.group(0))
+            if isinstance(parsed.get("steps"), list):
+                for idx, s in enumerate(parsed["steps"][:8], start=1):
+                    if isinstance(s, dict):
+                        steps.append({
+                            "id": str(s.get("id") or f"step-{idx}"),
+                            "type": str(s.get("type") or "focus_window"),
+                            "action": str(s.get("action") or "Inspect UI"),
+                            "target": str(s.get("target") or "Desktop"),
+                            "description": str(s.get("description") or command[:140]),
+                            "expected_changes": str(s.get("expected_changes") or "UI state update"),
+                            "status": "pending"
+                        })
+    except Exception:
+        pass
+    if not steps:
+        steps = [{
+            "id": "step-1",
+            "type": "open_app" if any(w in command.lower() for w in ("open", "launch", "start")) else "focus_window",
+            "action": command[:80],
+            "target": "Windows Desktop",
+            "description": command,
+            "expected_changes": "Execute requested desktop action after approval",
+            "status": "pending"
+        }]
+    for s in steps:
+        s["requires_approval"] = True if _is_high_risk(s) else True
+        s["action_hash"] = hashlib.sha256(json.dumps({
+            "type": s["type"], "action": s["action"], "target": s["target"]
+        }, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    return steps
+
+@app.route("/api/skydive/status", methods=["GET"])
+def skydive_status():
+    devices_view = [
+        {
+            "device_id": d["device_id"],
+            "name": d["name"],
+            "platform": d["platform"],
+            "revoked": d["revoked"],
+            "last_seen": d["last_seen"]
+        }
+        for d in LUMINASD_DEVICES.values()
+    ]
+    return jsonify({
+        "emergency_stop": LUMINASD_EMERGENCY_STOP,
+        "devices": devices_view,
+        "tasks": list(LUMINASD_TASKS.values())[-25:],
+        "ws_relay_note": "Use /api/skydive/companion/poll & /api/skydive/companion/report over HTTPS/WSS with paired device credentials."
+    })
+
+@app.route("/api/skydive/pair/code", methods=["POST"])
+def skydive_create_pair_code():
+    code = f"{secrets.randbelow(900000) + 100000}"
+    expires = time.time() + 300
+    LUMINASD_PAIRINGS[code] = expires
+    return jsonify({"pairing_code": code, "expires_in": 300})
+
+@app.route("/api/skydive/pair/claim", methods=["POST"])
+def skydive_claim_pair_code():
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("pairing_code") or "").strip()
+    exp = LUMINASD_PAIRINGS.get(code)
+    if not exp or time.time() > exp:
+        return jsonify({"error": "Invalid or expired pairing code."}), 400
+    del LUMINASD_PAIRINGS[code]
+
+    device_id = f"sd-{uuid.uuid4().hex[:10]}"
+    raw_token = secrets.token_urlsafe(32)
+    rec = {
+        "device_id": device_id,
+        "name": str(data.get("name") or "Windows Companion").strip()[:80],
+        "platform": str(data.get("platform") or "Windows").strip()[:40],
+        "token_hash": _hash_token(raw_token),
+        "revoked": False,
+        "last_seen": datetime.now(timezone.utc).isoformat()
+    }
+    LUMINASD_DEVICES[device_id] = rec
+    LUMINASD_PENDING_QUEUE.setdefault(device_id, [])
+    return jsonify({"device_id": device_id, "device_token": raw_token, "name": rec["name"], "platform": rec["platform"]})
+
+@app.route("/api/skydive/devices/<device_id>/revoke", methods=["POST"])
+def skydive_revoke_device(device_id):
+    rec = LUMINASD_DEVICES.get(device_id)
+    if not rec:
+        return jsonify({"error": "Device not found."}), 404
+    rec["revoked"] = True
+    LUMINASD_PENDING_QUEUE[device_id] = []
+    return jsonify({"ok": True, "device_id": device_id, "revoked": True})
+
+@app.route("/api/skydive/stop", methods=["POST"])
+def skydive_emergency_stop():
+    data = request.get_json(silent=True) or {}
+    LUMINASD_EMERGENCY_STOP["active"] = True
+    LUMINASD_EMERGENCY_STOP["reason"] = str(data.get("reason") or "Emergency stop triggered by user.")[:200]
+    LUMINASD_EMERGENCY_STOP["updated_at"] = datetime.now(timezone.utc).isoformat()
+    for t in LUMINASD_TASKS.values():
+        if t["state"] in ("Planning", "Waiting for approval", "Executing", "Verifying"):
+            t["state"] = "Cancelled"
+    for q in LUMINASD_PENDING_QUEUE.values():
+        q.clear()
+    return jsonify({"ok": True, "emergency_stop": LUMINASD_EMERGENCY_STOP})
+
+@app.route("/api/skydive/stop/reset", methods=["POST"])
+def skydive_reset_stop():
+    LUMINASD_EMERGENCY_STOP["active"] = False
+    LUMINASD_EMERGENCY_STOP["reason"] = ""
+    LUMINASD_EMERGENCY_STOP["updated_at"] = datetime.now(timezone.utc).isoformat()
+    return jsonify({"ok": True, "emergency_stop": LUMINASD_EMERGENCY_STOP})
+
+@app.route("/api/skydive/tasks", methods=["POST"])
+def skydive_create_task():
+    if LUMINASD_EMERGENCY_STOP["active"]:
+        return jsonify({"error": "Emergency stop is active. Reset before planning tasks."}), 423
+    data = request.get_json(silent=True) or {}
+    command = str(data.get("command") or "").strip()
+    device_id = str(data.get("device_id") or "").strip()
+    if not command:
+        return jsonify({"error": "Command is required."}), 400
+    if not device_id or device_id not in LUMINASD_DEVICES or LUMINASD_DEVICES[device_id]["revoked"]:
+        return jsonify({"error": "Pair and select an active Windows companion device first."}), 400
+
+    task_id = f"task-{uuid.uuid4().hex[:8]}"
+    task = {
+        "task_id": task_id,
+        "device_id": device_id,
+        "command": command[:MAX_MESSAGE_LENGTH],
+        "state": "Planning",
+        "steps": [],
+        "approvals": [],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "result": None
+    }
+    LUMINASD_TASKS[task_id] = task
+
+    steps = _plan_steps_with_ai(command)
+    task["steps"] = steps
+    task["approvals"] = [
+        {
+            "approval_id": f"appr-{s['id']}-{uuid.uuid4().hex[:4]}",
+            "step_id": s["id"],
+            "action_hash": s["action_hash"],
+            "action": s["action"],
+            "type": s["type"],
+            "target": s["target"],
+            "description": s["description"],
+            "expected_changes": s["expected_changes"],
+            "status": "pending"
+        }
+        for s in steps
+    ]
+    task["state"] = "Waiting for approval"
+    return jsonify({"task": task})
+
+@app.route("/api/skydive/tasks/<task_id>/approve", methods=["POST"])
+def skydive_approve_task(task_id):
+    if LUMINASD_EMERGENCY_STOP["active"]:
+        return jsonify({"error": "Emergency stop is active."}), 423
+    task = LUMINASD_TASKS.get(task_id)
+    if not task:
+        return jsonify({"error": "Task not found."}), 404
+    data = request.get_json(silent=True) or {}
+    decision = str(data.get("decision") or "").lower().strip()
+    approval_id = str(data.get("approval_id") or "").strip()
+    action_hash = str(data.get("action_hash") or "").strip()
+
+    if decision not in ("approve", "reject"):
+        return jsonify({"error": "Decision must be approve or reject."}), 400
+
+    target_appr = next((a for a in task["approvals"] if a["approval_id"] == approval_id), None)
+    if not target_appr:
+        return jsonify({"error": "Approval request not found."}), 404
+    if action_hash and target_appr["action_hash"] != action_hash:
+        return jsonify({"error": "Approval does not match exact action binding."}), 409
+
+    if decision == "reject":
+        target_appr["status"] = "rejected"
+        task["state"] = "Cancelled"
+        return jsonify({"task": task})
+
+    target_appr["status"] = "approved"
+    step = next((s for s in task["steps"] if s["id"] == target_appr["step_id"]), None)
+    if step:
+        step["status"] = "queued"
+        task["state"] = "Executing"
+        LUMINASD_PENDING_QUEUE.setdefault(task["device_id"], []).append({
+            "task_id": task_id,
+            "step_id": step["id"],
+            "action_hash": step["action_hash"],
+            "type": step["type"],
+            "action": step["action"],
+            "target": step["target"]
+        })
+    return jsonify({"task": task})
+
+@app.route("/api/skydive/companion/poll", methods=["GET"])
+def skydive_companion_poll():
+    rec = _verify_device_auth(request)
+    if not rec:
+        return jsonify({"error": "Unauthorized device."}), 401
+    if LUMINASD_EMERGENCY_STOP["active"]:
+        return jsonify({"emergency_stop": True, "actions": []})
+    queue = LUMINASD_PENDING_QUEUE.setdefault(rec["device_id"], [])
+    actions = list(queue)
+    queue.clear()
+    return jsonify({"emergency_stop": False, "actions": actions})
+
+@app.route("/api/skydive/companion/report", methods=["POST"])
+def skydive_companion_report():
+    rec = _verify_device_auth(request)
+    if not rec:
+        return jsonify({"error": "Unauthorized device."}), 401
+    data = request.get_json(silent=True) or {}
+    task_id = str(data.get("task_id") or "").strip()
+    step_id = str(data.get("step_id") or "").strip()
+    ok = bool(data.get("ok"))
+    detail = str(data.get("detail") or "")[:300]
+    task = LUMINASD_TASKS.get(task_id)
+    if not task or task["device_id"] != rec["device_id"]:
+        return jsonify({"error": "Task not found for device."}), 404
+
+    for s in task["steps"]:
+        if s["id"] == step_id:
+            s["status"] = "verified" if ok else "failed"
+            s["detail"] = detail
+
+    all_done = all(s["status"] in ("verified", "failed") for s in task["steps"])
+    any_failed = any(s["status"] == "failed" for s in task["steps"])
+    if all_done:
+        task["state"] = "Failed" if any_failed else "Completed"
+        task["result"] = detail or ("Completed and verified." if not any_failed else "Step failed.")
+    else:
+        task["state"] = "Verifying" if ok else "Failed"
+    return jsonify({"ok": True, "task": task})
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
