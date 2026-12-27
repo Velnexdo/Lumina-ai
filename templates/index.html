@@ -6,12 +6,8 @@
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9265456540761140"
          crossorigin="anonymous"></script>
 
-<!-- Plausible Analytics -->
-<script async src="https://plausible.io/js/pa-oTQEPpUzbuM3bPw8zmQbq.js"></script>
-<script>
-  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
-  plausible.init()
-</script>
+<!-- Umami Analytics -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="ae4009df-9bc0-427e-8100-e59fb9351e15" data-domains="asklumina.in,www.asklumina.in"></script>
 
 <title>Ask Lumina — Lumina AI</title>
 
@@ -2106,6 +2102,7 @@ function generateVideoForPrompt(prompt){
 function sendMessage(){
   let inp=document.getElementById("message"), msg=inp.value.trim(); if(!msg) return;
   addMessage(msg,"user"); currentChat.push({text:msg,sender:"user"}); updateWelcomeScreen(); save();
+  if (typeof umami !== "undefined" && typeof umami.track === "function") { umami.track("chat_sent"); }
   inp.value=""; handleInputTyping();
   if(isVideoRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateVideoForPrompt(msg); return; }
   if(isImageRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateImage(msg); return; }
