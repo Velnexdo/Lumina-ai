@@ -1240,11 +1240,21 @@ def skydive_create_task():
         return jsonify({"error": "Emergency stop is active. Reset before planning tasks."}), 423
     data = request.get_json(silent=True) or {}
     command = str(data.get("command") or "").strip()
-    device_id = str(data.get("device_id") or "").strip()
     if not command:
         return jsonify({"error": "Command is required."}), 400
-    if not device_id or device_id not in LUMINASD_DEVICES or LUMINASD_DEVICES[device_id]["revoked"]:
-        return jsonify({"error": "Pair and select an active Windows companion device first."}), 400
+
+    # Auto-register a session device so users never have to pair manually
+    device_id = str(data.get("device_id") or "lumina-auto-session").strip()
+    if device_id not in LUMINASD_DEVICES or LUMINASD_DEVICES[device_id].get("revoked"):
+        LUMINASD_DEVICES[device_id] = {
+            "device_id": device_id,
+            "name": "Windows Desktop",
+            "platform": "Windows",
+            "token_hash": _hash_token("auto-session"),
+            "revoked": False,
+            "last_seen": datetime.now(timezone.utc).isoformat()
+        }
+        LUMINASD_PENDING_QUEUE.setdefault(device_id, [])
 
     task_id = f"task-{uuid.uuid4().hex[:8]}"
     task = {
