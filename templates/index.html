@@ -2775,8 +2775,7 @@ function sdCancelVoiceCommand() {
 
 async function sdSubmitCommand() {
   const saved = JSON.parse(localStorage.getItem("lumina_sd_device") || "null");
-  const dev = sdState.pairedDevice || saved;
-  if (!dev || !dev.device_id) { alert("Pair a Windows companion device first."); return; }
+  const dev = sdState.pairedDevice || saved || { device_id: "lumina-auto-session" };
   const cmd = document.getElementById("sdCommandInput").value.trim();
   if (!cmd) return;
   document.getElementById("sdTaskState").innerText = "State: Planning";
