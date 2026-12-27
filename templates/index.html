@@ -1449,14 +1449,6 @@ body.light .lumina-tools-menu {
           <option value="dyslexic">Clean & Readable (Arial / Trebuchet)</option>
         </select>
       </div>
-      <div class="setting-group">
-        <label><svg class='li-icon'><use href='#icon-speaker'></use></svg> Voice Speech Rate (<span id="rateVal">1.0</span>x)</label>
-        <input type="range" id="voiceRate" min="0.5" max="2" step="0.1" value="1" oninput="document.getElementById('rateVal').innerText=this.value">
-      </div>
-      <div class="setting-group">
-        <label><svg class='li-icon'><use href='#icon-music'></use></svg> Voice Pitch (<span id="pitchVal">1.0</span>)</label>
-        <input type="range" id="voicePitch" min="0.5" max="1.5" step="0.1" value="1" oninput="document.getElementById('pitchVal').innerText=this.value">
-      </div>
       <div class="setting-group plus-box">
         <div class="plus-info" style="display:flex;align-items:center;justify-content:space-between;">
           <h3><svg class='li-icon'><use href='#icon-diamond'></use></svg> Active Plan</h3>
@@ -1751,10 +1743,6 @@ function openSettings(){
   document.getElementById("aiPersonaSelect").value = localStorage.getItem("lumina_persona") || "helpful";
   if(document.getElementById("openrouterModelSelect")) document.getElementById("openrouterModelSelect").value = localStorage.getItem("lumina_openrouter_model") || "openrouter/free";
   document.getElementById("userFontSelect").value = localStorage.getItem("lumina_font_preset") || "default";
-  document.getElementById("voiceRate").value = localStorage.getItem("lumina_v_rate") || "1";
-  document.getElementById("rateVal").innerText = document.getElementById("voiceRate").value;
-  document.getElementById("voicePitch").value = localStorage.getItem("lumina_v_pitch") || "1";
-  document.getElementById("pitchVal").innerText = document.getElementById("voicePitch").value;
   updatePlusUI(); document.getElementById("settingsModal").style.display="flex";
 }
 function closeSettings(){ document.getElementById("settingsModal").style.display="none"; }
@@ -1765,8 +1753,6 @@ function savePersonaSetting(){ localStorage.setItem("lumina_persona", document.g
 function saveSettings(){
   let nick = document.getElementById("aiNicknameInput").value.trim() || "LuminaAI Ultra";
   localStorage.setItem("lumina_nickname", nick); savePersonaSetting();
-  localStorage.setItem("lumina_v_rate", document.getElementById("voiceRate").value);
-  localStorage.setItem("lumina_v_pitch", document.getElementById("voicePitch").value);
   document.getElementById("headerName").innerText = nick;
   document.title = "Ask Lumina — Lumina AI"; closeSettings();
 }
@@ -1852,23 +1838,43 @@ function openRealtimeChat(){
   document.getElementById("micToggleBtn").innerHTML=iconSvg("mic");
   startRealtimeListening();
 }
+let isAiSpeakingRealtime = false;
+let realtimeCooldownUntil = 0;
+
 function closeRealtimeChat(){
-  isRealtimeActive=false; stopInworldRealtimeSTT();
-  window.speechSynthesis.cancel(); document.getElementById("realtimeOverlay").style.display="none";
+  isRealtimeActive=false; isAiSpeakingRealtime=false; stopInworldRealtimeSTT();
+  if("speechSynthesis" in window) window.speechSynthesis.cancel();
+  document.getElementById("realtimeOverlay").style.display="none";
 }
 function toggleRealtimeMic(){
   isMicMuted=!isMicMuted;
   let btn=document.getElementById("micToggleBtn"), orb=document.getElementById("realtimeOrb"), tr=document.getElementById("realtimeTranscript");
-  if(isMicMuted){ btn.className="realtime-btn btn-mic-toggle muted"; btn.innerHTML=iconSvg("mute"); orb.className="realtime-orb"; tr.innerText="Mic Muted"; stopInworldRealtimeSTT(); }
-  else { btn.className="realtime-btn btn-mic-toggle"; btn.innerHTML=iconSvg("mic"); orb.className="realtime-orb listening"; tr.innerText="Listening... Speak now"; startRealtimeListening(); }
+  if(isMicMuted){
+    btn.className="realtime-btn btn-mic-toggle muted"; btn.innerHTML=iconSvg("mute");
+    orb.className="realtime-orb"; tr.innerText="Mic Muted"; stopInworldRealtimeSTT();
+  } else {
+    btn.className="realtime-btn btn-mic-toggle"; btn.innerHTML=iconSvg("mic");
+    if(!isAiSpeakingRealtime){
+      orb.className="realtime-orb listening"; tr.innerText="Listening... Speak now";
+      startRealtimeListening();
+    }
+  }
 }
 function startRealtimeListening(){
-  if(!isRealtimeActive||isMicMuted) return;
+  if(!isRealtimeActive || isMicMuted || isAiSpeakingRealtime) return;
+  if(Date.now() < realtimeCooldownUntil){
+    setTimeout(startRealtimeListening, 250);
+    return;
+  }
   const tr = document.getElementById("realtimeTranscript");
   startInworldRealtimeSTT(
     (text, isFinal) => {
-      if(tr) tr.innerText = `You: "${text}"`;
-      if(isFinal) processRealtimeInput(text);
+      if(!isRealtimeActive || isMicMuted || isAiSpeakingRealtime) return;
+      if(Date.now() < realtimeCooldownUntil) return;
+      const clean = String(text || "").trim();
+      if(!clean) return;
+      if(tr) tr.innerText = `You: "${clean}"`;
+      if(isFinal) processRealtimeInput(clean);
     },
     (errMsg) => {
       if(tr) tr.innerText = `Realtime STT fallback/error: ${errMsg}`;
@@ -1876,24 +1882,60 @@ function startRealtimeListening(){
   );
 }
 function processRealtimeInput(msg){
-  if(!msg.trim()) return;
-  addMessage(msg,"user"); currentChat.push({text:msg,sender:"user"}); updateWelcomeScreen(); save();
+  const cleanMsg = String(msg || "").trim();
+  if(!cleanMsg || isAiSpeakingRealtime) return;
+  stopInworldRealtimeSTT(); // Pause mic capture while processing & speaking
+  addMessage(cleanMsg,"user"); currentChat.push({text:cleanMsg,sender:"user"}); updateWelcomeScreen(); save();
   document.getElementById("realtimeTranscript").innerText="Thinking...";
-  fetch(`${API_URL}/chat`,{ method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({message:msg,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""}) })
+  fetch(`${API_URL}/chat`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({message:cleanMsg,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""})
+  })
   .then(r=>r.json()).then(d=>{
-    currentMood=d.mood||"neutral"; document.getElementById("mood").innerText=(d.model_label?("Model: "+d.model_label+" | "):"")+"Mood: "+currentMood; updateSuggestions(d.suggestions);
-    let reply=d.reply||"No response received."; addMessage(reply,"bot"); currentChat.push({text:reply,sender:"bot"}); save();
-    document.getElementById("realtimeTranscript").innerText=reply; speakRealtime(reply);
-  }).catch(()=>{ let e="AI unavailable to reach."; document.getElementById("realtimeTranscript").innerText=e; speakRealtime(e); });
+    currentMood=d.mood||"neutral";
+    document.getElementById("mood").innerText=(d.model_label?("Model: "+d.model_label+" | "):"")+"Mood: "+currentMood;
+    updateSuggestions(d.suggestions);
+    let reply=d.reply||"No response received.";
+    addMessage(reply,"bot"); currentChat.push({text:reply,sender:"bot"}); save();
+    document.getElementById("realtimeTranscript").innerText=reply;
+    speakRealtime(reply);
+  }).catch(()=>{
+    let e="AI unavailable to reach.";
+    document.getElementById("realtimeTranscript").innerText=e;
+    speakRealtime(e);
+  });
 }
 function speakRealtime(text){
-  if(!("speechSynthesis" in window)) return;
+  if(!("speechSynthesis" in window)){
+    isAiSpeakingRealtime=false;
+    realtimeCooldownUntil=Date.now()+600;
+    startRealtimeListening();
+    return;
+  }
+  stopInworldRealtimeSTT();
+  isAiSpeakingRealtime=true;
   window.speechSynthesis.cancel();
-  let s=new SpeechSynthesisUtterance(text.replace(/<[^>]*>?/gm,""));
-  s.rate=parseFloat(localStorage.getItem("lumina_v_rate")||"1"); s.pitch=parseFloat(localStorage.getItem("lumina_v_pitch")||"1");
+  const cleanText = String(text || "").replace(/```[\s\S]*?```/g,"").replace(/<[^>]*>?/gm,"").trim();
+  const orb=document.getElementById("realtimeOrb");
+  if(orb) orb.className="realtime-orb speaking";
+
+  const finishSpeaking = () => {
+    isAiSpeakingRealtime=false;
+    realtimeCooldownUntil=Date.now()+900; // Brief tail cooldown so speaker echo dies out
+    if(isRealtimeActive && !isMicMuted){
+      if(orb) orb.className="realtime-orb listening";
+      document.getElementById("realtimeTranscript").innerText="Listening... Speak now";
+      setTimeout(startRealtimeListening, 450);
+    }
+  };
+
+  if(!cleanText){ finishSpeaking(); return; }
+  let s=new SpeechSynthesisUtterance(cleanText);
+  s.rate=1.0; s.pitch=1.0;
   let vs=window.speechSynthesis.getVoices(); if(vs.length) s.voice=vs[selectedVoiceIndex%vs.length];
-  let orb=document.getElementById("realtimeOrb"); if(orb) orb.className="realtime-orb speaking";
-  s.onend=s.onerror=()=>{ if(isRealtimeActive&&!isMicMuted){ if(orb) orb.className="realtime-orb listening"; document.getElementById("realtimeTranscript").innerText="Listening... Speak now"; startRealtimeListening(); } };
+  s.onend=finishSpeaking;
+  s.onerror=finishSpeaking;
   window.speechSynthesis.speak(s);
 }
 
@@ -2090,7 +2132,7 @@ function updateSuggestions(list){
   if(!list) return; let box=document.getElementById("suggestions"); box.innerHTML="";
   list.forEach(s=>{ let b=document.createElement("button"); b.innerText=s; b.onclick=()=>{ document.getElementById("message").value=s; handleInputTyping(); sendMessage(); }; box.appendChild(b); });
 }
-function handleBotReply(t){ typeEffect(t); currentChat.push({text:t,sender:"bot"}); save(); speak(t); }
+function handleBotReply(t){ typeEffect(t); currentChat.push({text:t,sender:"bot"}); save(); }
 function escapeHtml(v){ return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
 
 function openImageAttachmentPicker(){
@@ -2145,7 +2187,7 @@ function smoothAutoScroll(){ if(!isAutoScrollEnabled) return; let c=document.get
 
 function typeEffect(text){
   let chat=document.getElementById("chat"), div=document.createElement("div"); div.classList.add("message","bot");
-  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button><button class="msg-action-btn" onclick="speakMessageText(this)">${iconSvg("speaker")} Read</button></div><div class="msg-text-content typing-cursor"></div>`;
+  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button></div><div class="msg-text-content typing-cursor"></div>`;
   chat.appendChild(div);
   let cs=div.querySelector(".msg-text-content"), i=0, temp="";
   let iv=setInterval(()=>{
@@ -2156,7 +2198,7 @@ function typeEffect(text){
 
 function addMessage(text,sender){
   let chat=document.getElementById("chat"), div=document.createElement("div"); div.classList.add("message",sender);
-  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button><button class="msg-action-btn" onclick="speakMessageText(this)">${iconSvg("speaker")} Read</button></div><div class="msg-text-content">${marked.parse(text)}</div>`;
+  div.innerHTML=`<div class="message-actions"><button class="msg-action-btn" onclick="togglePinMessage(this)">${iconSvg("pin")} Pin</button><button class="msg-action-btn" onclick="copyMessageText(this)">${iconSvg("copy")} Copy</button></div><div class="msg-text-content">${marked.parse(text)}</div>`;
   chat.appendChild(div); setTimeout(smoothAutoScroll,50);
 }
 
@@ -2164,18 +2206,7 @@ function togglePinMessage(b){ let m=b.closest(".message"); m.classList.toggle("p
 function copyMessageText(b){ let t=b.closest(".message").querySelector(".msg-text-content")?.innerText||""; navigator.clipboard.writeText(t).then(()=>{ let o=b.innerHTML; b.innerText="✓ Copied"; setTimeout(()=>b.innerHTML=o,1500); }); }
 function speakMessageText(b){ speak(b.closest(".message").querySelector(".msg-text-content")?.innerText||""); }
 
-async function speak(text){
-  try{
-    if(!text||!String(text).trim()||!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const clean=String(text).replace(/```[\s\S]*?```/g,"").replace(/<[^>]*>/gm,"").trim().substring(0,2000);
-    if(!clean) return;
-    const u=new SpeechSynthesisUtterance(clean);
-    u.rate=parseFloat(localStorage.getItem("lumina_v_rate")||"1");
-    u.pitch=parseFloat(localStorage.getItem("lumina_v_pitch")||"1");
-    window.speechSynthesis.speak(u);
-  }catch(e){}
-}
+async function speak(text){ /* normal message TTS disabled */ }
 
 let luminaSttSocket = null;
 let luminaAudioCtx = null;
@@ -2198,7 +2229,7 @@ function startInworldRealtimeSTT(onTranscript, onError){
         type: "session.update",
         model: "inworld/inworld-stt-1.5-realtime:free"
       }));
-      luminaMicStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000 } });
+      luminaMicStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       luminaAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
       const source = luminaAudioCtx.createMediaStreamSource(luminaMicStream);
       luminaProcessor = luminaAudioCtx.createScriptProcessor(4096, 1, 1);
