@@ -79,9 +79,13 @@ OPENROUTER_REALTIME_WS_BASE = os.environ.get("OPENROUTER_REALTIME_WS_BASE", "wss
 # MODELS (kept server-side, never exposed to UI)
 # ==================================================
 
-CHAT_MODEL = "poolside/laguna-xs-2.1:free"
-BUSINESS_ANALYST_MODEL = "perplexity/pplx-decider-v1.3:free"
-IMAGE_MODEL = "recraft/recraft-v4-pro"
+CHAT_MODEL = os.environ.get("OPENROUTER_CHAT_MODEL", "liquid/lfm-3-1.7b:free").strip() or "liquid/lfm-3-1.7b:free"
+BUSINESS_ANALYST_MODEL = os.environ.get("OPENROUTER_DECIDER_MODEL", "perplexity/pplx-decider-v1.3:free").strip() or "perplexity/pplx-decider-v1.3:free"
+IMAGE_MODEL = os.environ.get("OPENROUTER_IMAGE_MODEL", "recraft/recraft-v4-pro").strip() or "recraft/recraft-v4-pro"
+FALLBACK_CHAT_MODELS = [
+    CHAT_MODEL,
+    "openrouter/free",
+]
 
 # ==================================================
 # LIMITS
@@ -218,14 +222,18 @@ Never falsely claim to be another company's assistant.
 
 def ask_ai(message, model=None, messages=None, persona=None):
     if not CHAT_API_KEY or CHAT_API_KEY.startswith("YOUR_"):
-        return "Lumina's AI service is not configured on the server yet."
+        return "Lumina's AI service is not configured on the server yet (missing CHAT_API_KEY)."
 
     if persona == "business_analyst":
-        selected_model = BUSINESS_ANALYST_MODEL
+        model_candidates = [BUSINESS_ANALYST_MODEL, "openrouter/free"]
     else:
-        selected_model = (model or CHAT_MODEL).strip() or CHAT_MODEL
-        if selected_model == "openrouter/free":
-            selected_model = CHAT_MODEL
+        requested = (model or "").strip()
+        if requested and requested != "openrouter/free":
+            model_candidates = [requested, CHAT_MODEL, "openrouter/free"]
+        else:
+            model_candidates = list(FALLBACK_CHAT_MODELS)
+
+    model_candidates = list(dict.fromkeys(m for m in model_candidates if m))
 
     if isinstance(messages, list) and messages:
         clean_messages = []
@@ -247,43 +255,52 @@ def ask_ai(message, model=None, messages=None, persona=None):
         ]
 
     try:
-        response = http_session.post(
-            "https://openrouter.ai/api/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {CHAT_API_KEY}",
-                "Content-Type": "application/json",
-                "HTTP-Referer": DOMAIN,
-                "X-Title": APP_NAME
-            },
-            json={
-                "model": selected_model,
-                "provider": {"allow_fallbacks": True},
-                "messages": payload_messages,
-                "temperature": 0.7 if persona == "business_analyst" else 0.8,
-                "top_p": 0.9,
-                "max_tokens": 2048
-            },
-            timeout=90
-        )
-        print("[CHAT]", response.status_code)
+        last_status = None
+        last_err = None
+        for selected_model in model_candidates:
+            response = http_session.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {CHAT_API_KEY}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": DOMAIN,
+                    "X-Title": APP_NAME
+                },
+                json={
+                    "model": selected_model,
+                    "provider": {"allow_fallbacks": True},
+                    "messages": payload_messages,
+                    "temperature": 0.7 if persona == "business_analyst" else 0.8,
+                    "top_p": 0.9,
+                    "max_tokens": 2048
+                },
+                timeout=90
+            )
+            last_status = response.status_code
+            print("[CHAT]", selected_model, response.status_code)
 
-        if response.status_code != 200:
-            try:
-                error_data = response.json()
-            except Exception:
-                error_data = {}
-            error_message = error_data.get("error", {}).get("message") if isinstance(error_data.get("error"), dict) else None
-            print("[CHAT API ERROR]", error_message or response.text[:1000])
-            return "Lumina couldn't get a response right now. Please try again."
+            if response.status_code in (404, 429, 502, 503):
+                last_err = response.text[:300]
+                continue
 
-        data = response.json()
-        choices = data.get("choices", [])
-        if choices:
-            content = choices[0].get("message", {}).get("content")
-            if isinstance(content, str) and content.strip():
-                return content.strip()
+            if response.status_code != 200:
+                try:
+                    error_data = response.json()
+                except Exception:
+                    error_data = {}
+                error_message = error_data.get("error", {}).get("message") if isinstance(error_data.get("error"), dict) else None
+                print("[CHAT API ERROR]", error_message or response.text[:1000])
+                return f"Lumina couldn't get a response ({response.status_code}). Please try again."
 
-        return "Lumina couldn't understand the response. Please try again."
+            data = response.json()
+            choices = data.get("choices", [])
+            if choices:
+                content = choices[0].get("message", {}).get("content")
+                if isinstance(content, str) and content.strip():
+                    return content.strip()
+
+        print("[CHAT FALLBACK FAILED]", last_status, last_err)
+        return "Lumina couldn't get a response right now. Please try again."
     except requests.Timeout:
         return "Lumina took too long to respond. Please try again."
     except requests.RequestException as e:
