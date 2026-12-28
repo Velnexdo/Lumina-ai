@@ -1282,6 +1282,79 @@ body.light .lumina-tools-menu {
   100%{ transform:scale(2.1); opacity:0; }
 }
 
+
+/* ================= ADSTERRA AD SLOTS (DARK-MODE SAFE) ================= */
+.ad-slot{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  background:var(--bg-surface);
+  border:1px solid var(--border-subtle);
+  border-radius:14px;
+  overflow:hidden;
+  flex-shrink:0;
+  color-scheme:dark;
+}
+.ad-slot iframe{
+  background:transparent !important;
+  color-scheme:dark;
+}
+.ad-label{
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.7px;
+  text-transform:uppercase;
+  color:var(--text-secondary);
+  opacity:.55;
+  margin-bottom:4px;
+}
+
+/* 1. Left Sidebar Ad Slot (160x300) */
+.sidebar-ad-slot{
+  width:100%;
+  min-height:316px;
+  margin:8px 0;
+  padding:8px 4px;
+}
+
+/* 2. Main Screen Ad Slot (320x50 Banner) — stays visible above chat/suggestions without hiding input */
+.main-ad-slot{
+  width:calc(100% - 36px);
+  max-width:760px;
+  min-height:66px;
+  margin:6px auto 2px;
+  padding:6px 8px;
+}
+.main-ad-inner{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+
+/* 3. Optional Native Banner Slot inside Welcome Screen below feature cards */
+.native-ad-slot{
+  width:100%;
+  max-width:640px;
+  margin:18px auto 0;
+  padding:10px;
+  min-height:60px;
+}
+
+/* Mobile safety: hide sidebar ad when sidebar collapses into top bar */
+@media(max-width:900px){
+  .sidebar-ad-slot{ display:none !important; }
+  .main-ad-slot{
+    width:calc(100% - 20px);
+    margin:4px auto 2px;
+    padding:4px 4px;
+    min-height:58px;
+  }
+  .chat-box{ padding:14px 12px 175px; }
+}
+
 </style>
 </head>
 
@@ -1340,7 +1413,23 @@ body.light .lumina-tools-menu {
   <div class="sidebar-search-box">
     <input type="text" id="historySearch" placeholder="Search history..." oninput="filterHistory()">
   </div>
-  <div id="history" class="history"></div>
+    <div id="history" class="history"></div>
+
+  <!-- ADSTERRA 1ST: Banner 160x300 (Sidebar) — Hidden automatically on mobile -->
+  <div class="ad-slot sidebar-ad-slot" aria-label="Advertisement">
+    <span class="ad-label">Ad</span>
+    <script>
+      atOptions = {
+        'key' : '9f582466d93cd109a7ef3caa4669bde9',
+        'format' : 'iframe',
+        'height' : 300,
+        'width' : 160,
+        'params' : {}
+      };
+    </script>
+    <script data-cfasync="false" src="https://bauval.org/22/9f582466d93cd109a7ef3caa4669bde9"></script>
+  </div>
+
   <div id="status" class="status"></div>
   <div id="counter" class="counter"></div>
   <div class="user-profile-card" onclick="handleProfileClick()">
@@ -1499,6 +1588,13 @@ body.light .lumina-tools-menu {
           <p>Create AI images and cinematic concepts.</p>
         </div>
       </div>
+
+      <!-- ADSTERRA 3RD: Native Banner (paste/replace your Native Banner script here if needed) -->
+      <div class="ad-slot native-ad-slot" aria-label="Sponsored">
+        <span class="ad-label">Sponsored</span>
+        <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/754aa9ef0e8349440f3f2bb3813d430b"></script>
+        <div id="container-754aa9ef0e8349440f3f2bb3813d430b"></div>
+      </div>
     </div>
 
     <div id="chat" class="chat-box"></div>
@@ -1511,6 +1607,23 @@ body.light .lumina-tools-menu {
       <div class="dot-container">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </div>
+    </div>
+  </div>
+
+    <!-- ADSTERRA 2ND: Banner 320x50 (Main Screen) — Stays neatly above suggestions even after chat starts -->
+  <div class="ad-slot main-ad-slot" aria-label="Advertisement">
+    <span class="ad-label">Ad</span>
+    <div class="main-ad-inner">
+      <script>
+        atOptions = {
+          'key' : '5c32e20be03bf2359d47597145aa3806',
+          'format' : 'iframe',
+          'height' : 50,
+          'width' : 320,
+          'params' : {}
+        };
+      </script>
+      <script data-cfasync="false" src="https://bauval.org/22/5c32e20be03bf2359d47597145aa3806"></script>
     </div>
   </div>
 
@@ -2890,5 +3003,11 @@ async function sdRevoke(deviceId) {
   <div class="lumina-cursor-tag" id="luminaCursorTag">Lumina</div>
 </div>
 
+
+<!-- ============================================================
+     ADSTERRA SOCIAL BAR SCRIPT:
+     Apna Adsterra Social Bar <script> tag yahan niche paste karein
+     (</body> se theek pehle) taaki layout aur input box safe rahein.
+     ============================================================ -->
 </body>
 </html>
