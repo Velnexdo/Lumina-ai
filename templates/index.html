@@ -1283,77 +1283,15 @@ body.light .lumina-tools-menu {
 }
 
 
-/* ================= ADSTERRA AD SLOTS (DARK-MODE SAFE) ================= */
-.ad-slot{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-direction:column;
-  background:var(--bg-surface);
-  border:1px solid var(--border-subtle);
-  border-radius:14px;
-  overflow:hidden;
-  flex-shrink:0;
-  color-scheme:dark;
-}
-.ad-slot iframe{
-  background:transparent !important;
-  color-scheme:dark;
-}
-.ad-label{
-  font-size:9px;
-  font-weight:700;
-  letter-spacing:.7px;
-  text-transform:uppercase;
-  color:var(--text-secondary);
-  opacity:.55;
-  margin-bottom:4px;
-}
-
-/* 1. Left Sidebar Ad Slot (160x300) */
-.sidebar-ad-slot{
-  width:100%;
-  min-height:316px;
-  margin:8px 0;
-  padding:8px 4px;
-}
-
-/* 2. Main Screen Ad Slot (320x50 Banner) — stays visible above chat/suggestions without hiding input */
-.main-ad-slot{
-  width:calc(100% - 36px);
-  max-width:760px;
-  min-height:66px;
-  margin:6px auto 2px;
-  padding:6px 8px;
-}
-.main-ad-inner{
-  width:100%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  overflow:hidden;
-}
-
-/* 3. Optional Native Banner Slot inside Welcome Screen below feature cards */
-.native-ad-slot{
-  width:100%;
-  max-width:640px;
-  margin:18px auto 0;
-  padding:10px;
-  min-height:60px;
-}
-
-/* Mobile safety: hide sidebar ad when sidebar collapses into top bar */
-@media(max-width:900px){
-  .sidebar-ad-slot{ display:none !important; }
-  .main-ad-slot{
-    width:calc(100% - 20px);
-    margin:4px auto 2px;
-    padding:4px 4px;
-    min-height:58px;
-  }
-  .chat-box{ padding:14px 12px 175px; }
-}
+/* File attachment chips & code block download */
+.lumina-attach-bar{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 0;margin:0 18px;}
+.lumina-attach-bar[hidden]{display:none !important;}
+.lumina-file-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--bg-surface);border:1px solid var(--border-strong);color:var(--text-primary);text-decoration:none;}
+.lumina-file-chip button{padding:0 4px;font-size:12px;background:transparent;border:none;color:var(--text-secondary);box-shadow:none;}
+.lumina-file-chip button:hover{color:#f87171;transform:none;box-shadow:none;}
+.lumina-dl-chip{display:inline-flex;align-items:center;gap:6px;margin-top:8px;margin-right:8px;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700;background:var(--accent-soft);border:1px solid var(--accent-color);color:var(--accent-color);text-decoration:none;}
+.code-action-bar{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:10;}
+.code-action-bar .code-copy-btn{position:static;}
 
 </style>
 </head>
@@ -1413,23 +1351,7 @@ body.light .lumina-tools-menu {
   <div class="sidebar-search-box">
     <input type="text" id="historySearch" placeholder="Search history..." oninput="filterHistory()">
   </div>
-    <div id="history" class="history"></div>
-
-  <!-- ADSTERRA 1ST: Banner 160x300 (Sidebar) — Hidden automatically on mobile -->
-  <div class="ad-slot sidebar-ad-slot" aria-label="Advertisement">
-    <span class="ad-label">Ad</span>
-    <script>
-      atOptions = {
-        'key' : '9f582466d93cd109a7ef3caa4669bde9',
-        'format' : 'iframe',
-        'height' : 300,
-        'width' : 160,
-        'params' : {}
-      };
-    </script>
-    <script data-cfasync="false" src="https://bauval.org/22/9f582466d93cd109a7ef3caa4669bde9"></script>
-  </div>
-
+  <div id="history" class="history"></div>
   <div id="status" class="status"></div>
   <div id="counter" class="counter"></div>
   <div class="user-profile-card" onclick="handleProfileClick()">
@@ -1588,13 +1510,6 @@ body.light .lumina-tools-menu {
           <p>Create AI images and cinematic concepts.</p>
         </div>
       </div>
-
-      <!-- ADSTERRA 3RD: Native Banner (paste/replace your Native Banner script here if needed) -->
-      <div class="ad-slot native-ad-slot" aria-label="Sponsored">
-        <span class="ad-label">Sponsored</span>
-        <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/754aa9ef0e8349440f3f2bb3813d430b"></script>
-        <div id="container-754aa9ef0e8349440f3f2bb3813d430b"></div>
-      </div>
     </div>
 
     <div id="chat" class="chat-box"></div>
@@ -1610,25 +1525,9 @@ body.light .lumina-tools-menu {
     </div>
   </div>
 
-    <!-- ADSTERRA 2ND: Banner 320x50 (Main Screen) — Stays neatly above suggestions even after chat starts -->
-  <div class="ad-slot main-ad-slot" aria-label="Advertisement">
-    <span class="ad-label">Ad</span>
-    <div class="main-ad-inner">
-      <script>
-        atOptions = {
-          'key' : '5c32e20be03bf2359d47597145aa3806',
-          'format' : 'iframe',
-          'height' : 50,
-          'width' : 320,
-          'params' : {}
-        };
-      </script>
-      <script data-cfasync="false" src="https://bauval.org/22/5c32e20be03bf2359d47597145aa3806"></script>
-    </div>
-  </div>
-
   <div id="suggestions"></div>
 
+  <div id="luminaAttachBar" class="lumina-attach-bar" hidden></div>
   <div class="input-dock-shell">
     <div class="input-area">
       <button onclick="startListening()" title="Voice Input"><svg class='li-icon'><use href='#icon-mic'></use></svg></button>
@@ -1662,7 +1561,7 @@ body.light .lumina-tools-menu {
         </div>
       </div>
 
-      <input type="file" id="luminaFileAttachment" hidden onchange="handleGeneralAttachment(event)">
+      <input type="file" id="luminaFileAttachment" multiple accept=".pdf,.pptx,.ppt,.html,.htm,.txt,.md,.json,.csv,.py,.js,.css,.zip,*" hidden onchange="handleGeneralAttachment(event)">
 
       <div class="input-container-wrapper">
         <input id="message" placeholder="Ask anything..." oninput="handleInputTyping()">
@@ -1834,15 +1733,7 @@ body.light .lumina-tools-menu {
           <option value="Default">Default</option>
         </select>
       </div>
-      <div class="setting-group">
-        <label for="openrouterModelSelect">Chat Model (OpenRouter via Python Backend)</label>
-        <select id="openrouterModelSelect" onchange="localStorage.setItem('lumina_openrouter_model', this.value)">
-          <option value="openrouter/free">openrouter/free (Auto Free Router)</option>
-          <option value="google/gemma-4-26b-a4b-it:free">google/gemma-4-26b-a4b-it:free</option>
-          <option value="google/gemma-4-31b-it:free">google/gemma-4-31b-it:free</option>
-          <option value="nvidia/nemotron-3.5-super-vl:free">nvidia/nemotron-3.5-super-vl:free</option>
-        </select>
-      </div>
+
             <div class="setting-group">
         <label for="luminaModelSelect">Model</label>
         <select id="luminaModelSelect" onchange="saveLuminaModelSelection()">
@@ -2047,15 +1938,64 @@ function registerServiceWorker(){
   if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 }
 
+function luminaSafeText(val){
+  if (typeof val === "string") return val;
+  if (val == null) return "";
+  if (typeof val === "object") {
+    if (typeof val.text === "string") return val.text;
+    if (typeof val.content === "string") return val.content;
+    if (typeof val.reply === "string") return val.reply;
+    if (Array.isArray(val.parts)) return val.parts.map(luminaSafeText).join("");
+    try { return JSON.stringify(val, null, 2); } catch { return ""; }
+  }
+  return String(val);
+}
+
+function luminaEncodeB64(str){
+  try { return btoa(unescape(encodeURIComponent(str))); } catch { return ""; }
+}
+function luminaDecodeB64(b64){
+  try { return decodeURIComponent(escape(atob(b64))); } catch { return ""; }
+}
+
 function configureMarkedRenderer(){
   const renderer = new marked.Renderer();
-  renderer.code = (code,lang) => `<div class="code-container"><button class="code-copy-btn" onclick="copyCodeSnippet(this)">Copy Code</button><pre><code class="language-${lang||"code"}">${code}</code></pre></div>`;
+  renderer.code = (codeOrToken, langArg) => {
+    let rawCode = "";
+    let lang = "code";
+    if (codeOrToken && typeof codeOrToken === "object") {
+      rawCode = luminaSafeText(codeOrToken.text ?? codeOrToken.raw ?? "");
+      lang = luminaSafeText(codeOrToken.lang || "code").trim() || "code";
+    } else {
+      rawCode = luminaSafeText(codeOrToken);
+      lang = luminaSafeText(langArg || "code").trim() || "code";
+    }
+    const l = lang.toLowerCase();
+    const ext = l === "html" ? "html" : (l === "python" || l === "py") ? "py" : (l === "javascript" || l === "js") ? "js" : l === "css" ? "css" : l === "json" ? "json" : "txt";
+    const fname = `lumina-output.${ext}`;
+    const b64 = luminaEncodeB64(rawCode);
+    return `<div class="code-container" data-filename="${fname}" data-b64="${b64}"><div class="code-action-bar"><button type="button" class="code-copy-btn" onclick="copyCodeSnippet(this)">Copy Code</button><button type="button" class="code-copy-btn" onclick="downloadCodeSnippet(this)">Download .${ext}</button></div><pre><code class="language-${escapeHtml(lang)}">${escapeHtml(rawCode)}</code></pre></div>`;
+  };
   marked.setOptions({ renderer });
 }
 
 function copyCodeSnippet(btn){
-  let code = btn.nextElementSibling ? btn.nextElementSibling.innerText : "";
+  const box = btn.closest(".code-container");
+  const code = (box && box.dataset.b64) ? luminaDecodeB64(box.dataset.b64) : (box?.querySelector("code")?.innerText || "");
   navigator.clipboard.writeText(code).then(()=>{ let o = btn.innerText; btn.innerText = "✓ Copied!"; setTimeout(()=>btn.innerText=o,1500); });
+}
+
+function downloadCodeSnippet(btn){
+  const box = btn.closest(".code-container");
+  if (!box) return;
+  const code = box.dataset.b64 ? luminaDecodeB64(box.dataset.b64) : (box.querySelector("code")?.innerText || "");
+  const fname = box.dataset.filename || "lumina-output.txt";
+  const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 function toggleAutoScroll(){
@@ -2150,7 +2090,7 @@ function updateProfileUI(email,picUrl){
 function openSettings(){
   document.getElementById("aiNicknameInput").value = localStorage.getItem("lumina_nickname") || "LuminaAI Ultra";
   document.getElementById("aiPersonaSelect").value = localStorage.getItem("lumina_persona") || "helpful";
-  if(document.getElementById("openrouterModelSelect")) document.getElementById("openrouterModelSelect").value = localStorage.getItem("lumina_openrouter_model") || "openrouter/free";
+  
   document.getElementById("userFontSelect").value = localStorage.getItem("lumina_font_preset") || "default";
   updatePlusUI(); document.getElementById("settingsModal").style.display="flex";
 }
@@ -2158,7 +2098,7 @@ function closeSettings(){ document.getElementById("settingsModal").style.display
 function openPlansModal(){ document.getElementById("plansModal").style.display="flex"; }
 function closePlansModal(){ document.getElementById("plansModal").style.display="none"; }
 function savePersonaSetting(){ localStorage.setItem("lumina_persona", document.getElementById("aiPersonaSelect").value);
-  if(document.getElementById("openrouterModelSelect")) localStorage.setItem("lumina_openrouter_model", document.getElementById("openrouterModelSelect").value); }
+   }
 function saveSettings(){
   let nick = document.getElementById("aiNicknameInput").value.trim() || "LuminaAI Ultra";
   localStorage.setItem("lumina_nickname", nick); savePersonaSetting();
@@ -2513,24 +2453,48 @@ function generateVideoForPrompt(prompt){
 }
 
 function sendMessage(){
-  let inp=document.getElementById("message"), msg=inp.value.trim(); if(!msg) return;
-  addMessage(msg,"user"); currentChat.push({text:msg,sender:"user"}); updateWelcomeScreen(); save();
+  let inp=document.getElementById("message"), msg=inp.value.trim();
+  const filesToSend = luminaPendingFiles.slice();
+  if(!msg && !filesToSend.length) return;
+  const displayMsg = msg || ("Attached " + filesToSend.map(f=>f.name).join(", "));
+  addMessage(displayMsg,"user"); currentChat.push({text:displayMsg,sender:"user"}); updateWelcomeScreen(); save();
   if (typeof umami !== "undefined" && typeof umami.track === "function") { umami.track("chat_sent"); }
-  inp.value=""; handleInputTyping();
-  if(isVideoRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateVideoForPrompt(msg); return; }
-  if(isImageRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateImage(msg); return; }
+  inp.value=""; luminaPendingFiles=[]; renderLuminaAttachBar(); handleInputTyping();
+  if(!filesToSend.length && isVideoRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateVideoForPrompt(msg); return; }
+  if(!filesToSend.length && isImageRequest(msg)){ document.getElementById("typing").style.display="none"; stopThinkingAnimation(); generateImage(msg); return; }
   document.getElementById("typing").style.display="block"; startThinkingAnimation(); smoothAutoScroll();
-  const orModel = localStorage.getItem("lumina_openrouter_model") || "openrouter/free";
-  const historyMsgs = currentChat.filter(m=>m.text).slice(-12).map(m=>({role:m.sender==="user"?"user":"assistant",content:m.text}));
-  fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:(localStorage.getItem("lumina_model_key")||"lumina_decision"),messages:historyMsgs,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""})})
+
+  let reqPromise;
+  if(filesToSend.length){
+    const fd = new FormData();
+    fd.append("message", msg);
+    fd.append("model", localStorage.getItem("lumina_model_key") || "lumina_decision");
+    fd.append("persona", localStorage.getItem("lumina_persona") || "helpful");
+    fd.append("userName", localStorage.getItem("lumina_user_name") || "");
+    filesToSend.forEach(f => fd.append("files", f, f.name));
+    reqPromise = fetch("/api/chat-files", { method: "POST", body: fd })
+      .then(r => r.ok ? r : fetch(`${API_URL}/api/chat-files`, { method: "POST", body: fd }));
+  } else {
+    const historyMsgs = currentChat.filter(m=>m.text).slice(-12).map(m=>({role:m.sender==="user"?"user":"assistant",content:m.text}));
+    const payload = JSON.stringify({model:(localStorage.getItem("lumina_model_key")||"lumina_decision"),messages:historyMsgs,persona:localStorage.getItem("lumina_persona")||"helpful",userName:localStorage.getItem("lumina_user_name")||""});
+    reqPromise = fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:payload})
+      .then(r => r.ok ? r : fetch(`${API_URL}/chat`,{method:"POST",headers:{"Content-Type":"application/json"},body:payload}));
+  }
+
+  reqPromise
   .then(r=>r.json().then(d=>({ok:r.ok,d})))
   .then(({ok,d})=>{
-    if(!ok || d.error) throw new Error(d.error || "OpenRouter backend error");
+    if(!ok || d.error) throw new Error(d.error || "Chat backend error");
     currentMood=d.mood||"neutral"; document.getElementById("mood").innerText="Mood: "+currentMood; updateSuggestions(d.suggestions);
-    setTimeout(()=>{ stopThinkingAnimation(); document.getElementById("typing").style.display="none"; handleBotReply(d.reply||"No response received."); },260);
+    const safeReply = luminaSafeText(d.reply ?? d.message ?? "No response received.");
+    setTimeout(()=>{
+      stopThinkingAnimation(); document.getElementById("typing").style.display="none";
+      handleBotReply(safeReply);
+      if(Array.isArray(d.files) && d.files.length) appendFileDownloads(d.files);
+    },260);
   }).catch(err=>{
     stopThinkingAnimation(); document.getElementById("typing").style.display="none";
-    handleBotReply("OpenRouter chat error: " + (err?.message || "Start lumina_openrouter_server.py with OPENROUTER_API_KEY set."));
+    handleBotReply("Lumina chat error: " + luminaSafeText(err?.message || "Could not reach backend server."));
   });
 }
 
@@ -2727,23 +2691,59 @@ function toolsAction(type) {
   }
 }
 
+let luminaPendingFiles = [];
+
+function renderLuminaAttachBar(){
+  const bar = document.getElementById("luminaAttachBar");
+  if (!bar) return;
+  bar.innerHTML = "";
+  if (!luminaPendingFiles.length) { bar.hidden = true; return; }
+  bar.hidden = false;
+  luminaPendingFiles.forEach((f, idx) => {
+    const chip = document.createElement("span");
+    chip.className = "lumina-file-chip";
+    chip.innerHTML = `${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB) <button type="button" onclick="removeLuminaAttachment(${idx})">&times;</button>`;
+    bar.appendChild(chip);
+  });
+}
+
+function removeLuminaAttachment(idx){
+  luminaPendingFiles.splice(idx, 1);
+  renderLuminaAttachBar();
+}
+
 function handleGeneralAttachment(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
+  const files = Array.from(e.target.files || []);
   e.target.value = "";
-  if (file.type.startsWith("image/")) {
-    openImageAttachmentPicker();
-    return;
+  if (!files.length) return;
+  for (const f of files) luminaPendingFiles.push(f);
+  renderLuminaAttachBar();
+  const inp = document.getElementById("message");
+  if (inp) inp.focus();
+}
+
+function appendFileDownloads(filesOut){
+  if (!Array.isArray(filesOut) || !filesOut.length) return;
+  const chat = document.getElementById("chat");
+  if (!chat) return;
+  const wrap = document.createElement("div");
+  wrap.className = "message bot";
+  wrap.style.padding = "12px 16px";
+  let linksHtml = `<div style="font-size:12px;font-weight:700;opacity:.8;margin-bottom:4px;">Generated Files</div>`;
+  for (const f of filesOut) {
+    const name = luminaSafeText(f.name || "download.bin");
+    let href = f.url || "";
+    if (!href && f.base64) {
+      const bytes = Uint8Array.from(atob(f.base64), c => c.charCodeAt(0));
+      href = URL.createObjectURL(new Blob([bytes], { type: f.mime || "application/octet-stream" }));
+    }
+    if (href) {
+      linksHtml += `<a class="lumina-dl-chip" href="${href}" download="${escapeHtml(name)}">Download ${escapeHtml(name)}</a>`;
+    }
   }
-  const reader = new FileReader();
-  reader.onload = () => {
-    const inp = document.getElementById("message");
-    const snippet = String(reader.result || "").slice(0, 6000);
-    inp.value = `Analyze this attached file (${file.name}):\n\n${snippet}`;
-    handleInputTyping();
-    inp.focus();
-  };
-  reader.readAsText(file);
+  wrap.innerHTML = linksHtml;
+  chat.appendChild(wrap);
+  smoothAutoScroll();
 }
 
 
@@ -2888,7 +2888,8 @@ function sdCancelVoiceCommand() {
 
 async function sdSubmitCommand() {
   const saved = JSON.parse(localStorage.getItem("lumina_sd_device") || "null");
-  const dev = sdState.pairedDevice || saved || { device_id: "lumina-auto-session" };
+  const dev = sdState.pairedDevice || saved;
+  if (!dev || !dev.device_id) { alert("Pair a Windows companion device first."); return; }
   const cmd = document.getElementById("sdCommandInput").value.trim();
   if (!cmd) return;
   document.getElementById("sdTaskState").innerText = "State: Planning";
@@ -3003,11 +3004,5 @@ async function sdRevoke(deviceId) {
   <div class="lumina-cursor-tag" id="luminaCursorTag">Lumina</div>
 </div>
 
-
-<!-- ============================================================
-     ADSTERRA SOCIAL BAR SCRIPT:
-     Apna Adsterra Social Bar <script> tag yahan niche paste karein
-     (</body> se theek pehle) taaki layout aur input box safe rahein.
-     ============================================================ -->
 </body>
 </html>
